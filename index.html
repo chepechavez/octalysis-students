@@ -3257,7 +3257,7 @@
                   <span>Soy estudiante</span>
                   <span class="role-card-arrow">→</span>
                 </div>
-                <p class="role-card-desc">Entra a la sala de tu asignatura para elegir las 6 reglas del curso y descubrir tu perfil de aprendizaje.</p>
+                <p class="role-card-desc">Entra a la sala de tu asignatura para elegir las 6 reglas del curso o prueba el sondeo en la sala demostrativa.</p>
                 <div class="role-card-features">
                   <span class="role-feature-pill">🎯 6 reglas</span>
                   <span class="role-feature-pill">🕸️ Octágono</span>
@@ -3277,7 +3277,7 @@
                   <span>Soy profesor</span>
                   <span class="role-card-arrow">→</span>
                 </div>
-                <p class="role-card-desc">Explora la sala demostrativa, entra a tu sala existente con tu PIN o crea una sala nueva para tus estudiantes.</p>
+                <p class="role-card-desc">Explora la sala demostrativa, entra a tu sala existente o crea una sala nueva conectada a tu propio Google Sheet.</p>
                 <div class="role-card-features">
                   <span class="role-feature-pill">📊 Tablero vivo</span>
                   <span class="role-feature-pill">🧭 Cuadrante 2D</span>
@@ -3333,8 +3333,22 @@
             </div>
           </form>
 
+          <!-- Tarjeta de prueba inmediata para visitantes / LinkedIn -->
+          <div class="student-hint-card" style="margin-top: 1.35rem; border-color: rgba(6, 182, 212, 0.45); align-items: center; justify-content: space-between; flex-wrap: wrap;">
+            <div style="display: flex; gap: 0.9rem; align-items: flex-start; flex: 1 1 260px;">
+              <div class="student-hint-icon">👀</div>
+              <div>
+                <strong>¿Solo estás explorando la herramienta?</strong>
+                <p>Prueba la experiencia completa del estudiante en la sala demostrativa sin código de clase ni registro.</p>
+              </div>
+            </div>
+            <button type="button" class="btn-demo-access" id="btnStudentDemoQuick" style="width: auto; padding: 0.6rem 1.05rem; font-size: 0.85rem; flex-shrink: 0;" onclick="enterDemoStudentModeDirectly()">
+              👀 Probar encuesta demo →
+            </button>
+          </div>
+
           <!-- Tarjeta de ayuda para QR y enlace directo -->
-          <div class="student-hint-card">
+          <div class="student-hint-card" style="margin-top: 0.85rem;">
             <div class="student-hint-icon">📱</div>
             <div>
               <strong>¿Tu profesor proyectó un código QR o te compartió un enlace?</strong>
@@ -3386,12 +3400,12 @@
               <div>
                 <span class="option-badge login">Opción 2 · Sala existente</span>
                 <h3>🔓 Entrar a mi sala</h3>
-                <p>Escribe el nombre o código de tu sala junto con tu PIN de profesor para abrir el tablero en vivo o descargar reportes.</p>
+                <p>Pega el enlace guardado de tu sala, o escribe su nombre/código junto con tu PIN de profesor para abrir el tablero en vivo.</p>
 
                 <form onsubmit="handleWelcomeTeacherLogin(event)" style="margin-top: 0.85rem;">
                   <div class="form-group" style="margin-bottom: 0.75rem;">
-                    <label class="form-label" for="welcomeTeacherRoomInput">Nombre o código de tu sala *</label>
-                    <input type="text" id="welcomeTeacherRoomInput" class="form-input" placeholder="Ej. Narrativa digital G1 o OCTA-798" required autocomplete="off">
+                    <label class="form-label" for="welcomeTeacherRoomInput">Nombre, código o enlace de tu sala *</label>
+                    <input type="text" id="welcomeTeacherRoomInput" class="form-input" placeholder="Ej. Narrativa G1, OCTA-798 o pega ?sala=..." required autocomplete="off">
                   </div>
                   <div class="form-group" style="margin-bottom: 0.75rem;">
                     <label class="form-label" for="welcomeTeacherPinInput">PIN del profesor *</label>
@@ -3400,6 +3414,13 @@
                       <button type="button" class="btn-toggle-pin-inline" id="btnToggleWelcomePin" onclick="toggleWelcomeTeacherPinVisibility()" title="Mostrar u ocultar PIN" tabindex="-1">👁️</button>
                     </div>
                   </div>
+                  <details id="welcomeTeacherWebhookDetails" style="margin-bottom: 0.75rem; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.55rem 0.75rem; text-align: left;">
+                    <summary style="font-size: 0.76rem; font-weight: 600; color: var(--white-hat); cursor: pointer;">🌐 ¿Ingresas desde otro PC? Pegar URL de tu Google Sheet (/exec)</summary>
+                    <div style="margin-top: 0.55rem;">
+                      <input type="url" id="welcomeTeacherWebhookInput" class="form-input" placeholder="https://script.google.com/macros/s/.../exec" style="font-size: 0.8rem;">
+                      <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0.35rem 0 0 0; line-height: 1.35;">Opcional: solo necesario si abres desde otro navegador sin caché y no pegaste el enlace completo de tu sala.</p>
+                    </div>
+                  </details>
                   <div id="welcomeTeacherLoginError" style="color: var(--black-hat); font-size: 0.8rem; font-weight: 600; margin-bottom: 0.65rem; display: none;"></div>
                   <div id="welcomeTeacherMatchesBox" style="display: none; margin-bottom: 0.75rem;">
                     <div style="font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.35rem;">Elige cuál de estas salas es la tuya:</div>
@@ -3425,12 +3446,12 @@
               <div>
                 <span class="option-badge create">Opción 3 · Nuevo curso</span>
                 <h3>✨ Crear sala nueva</h3>
-                <p>Configura una sala para tu asignatura o grupo en segundos, define tu PIN privado y obtén el enlace directo y código QR para tus estudiantes.</p>
+                <p>Configura una sala para tu asignatura en segundos conectando tu propio Google Sheet, define tu PIN y obtén el enlace y código QR.</p>
 
                 <ul class="teacher-card-feature-list">
                   <li><span class="check-icon">✓</span> Enlace directo y QR proyectable</li>
+                  <li><span class="check-icon">✓</span> Datos 100 % en tu propio Google Drive</li>
                   <li><span class="check-icon">✓</span> Sin registro previo para tus estudiantes</li>
-                  <li><span class="check-icon">✓</span> Respuestas en vivo y métricas en aula</li>
                 </ul>
 
                 <div class="pin-warning-note">
@@ -3906,30 +3927,19 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Modo de sincronización en línea:</label>
-          <div class="form-checkbox-group">
-            <label class="checkbox-label">
-              <input type="radio" name="storageType" value="cloud" checked onchange="toggleStorageCustomField()">
-              <span><strong>Modo rápido (recomendado):</strong> usa el servicio general de la página y descarga tus reportes en Excel, PDF o CSV sin configurar hojas externas.</span>
-            </label>
-            <label class="checkbox-label">
-              <input type="radio" name="storageType" value="custom_sheet" onchange="toggleStorageCustomField()">
-              <span><strong>Usar mi propio Google Sheet:</strong> envía las respuestas exclusivamente a tu propia hoja de cálculo en Google Drive.</span>
-            </label>
+        <div class="form-group" id="customSheetWebhookGroup">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.35rem;">
+            <label class="form-label" for="customWebhookUrl" style="margin: 0;">URL de tu Google Apps Script (/exec) *</label>
+            <span class="cd-pill intrinsic" style="font-size: 0.7rem; padding: 0.15rem 0.55rem;">🔒 Privacidad total en tu Drive</span>
           </div>
-        </div>
-
-        <div class="form-group" id="customSheetWebhookGroup" style="display: none;">
-          <label class="form-label" for="customWebhookUrl">URL de tu aplicación web de Google Apps Script (/exec):</label>
-          <input type="url" id="customWebhookUrl" class="form-input" placeholder="https://script.google.com/macros/s/.../exec">
+          <input type="url" id="customWebhookUrl" class="form-input" placeholder="https://script.google.com/macros/s/.../exec" required>
           
           <div class="custom-sheet-help-card">
             <div class="help-card-header">
               <span class="help-icon">💡</span>
               <div>
-                <strong>¿Cómo conectar tu Google Sheet en 3 minutos?</strong>
-                <p>Las respuestas de tus alumnos irán directo a tu Google Drive sin servidores intermediarios.</p>
+                <strong>Conecta tu propio Google Sheet en 3 minutos</strong>
+                <p>Las respuestas de tus alumnos irán directo a tu Google Drive sin pasar por servidores de terceros.</p>
               </div>
             </div>
             <div class="help-card-actions">
@@ -3989,12 +3999,12 @@
         </div>
         <div id="editPinMatchMsg" class="pin-match-feedback"></div>
 
-        <div class="form-group">
+        <div class="form-group" id="editWebhookUrlGroup">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.35rem;">
-            <label class="form-label" for="editWebhookUrl" style="margin: 0;">Webhook personalizado de Google Apps Script (opcional):</label>
+            <label class="form-label" for="editWebhookUrl" style="margin: 0;">URL de tu Google Apps Script (/exec) *</label>
             <button type="button" onclick="openModal('modalCustomSheetGuide')" style="background: none; border: none; color: var(--white-hat); font-size: 0.76rem; cursor: pointer; text-decoration: underline;">💡 Ver guía y código .gs</button>
           </div>
-          <input type="url" id="editWebhookUrl" class="form-input" placeholder="https://script.google.com/macros/s/.../exec">
+          <input type="url" id="editWebhookUrl" class="form-input" placeholder="https://script.google.com/macros/s/.../exec" required>
         </div>
 
         <button type="submit" class="form-submit-btn">Guardar cambios de la sala</button>
@@ -4710,6 +4720,9 @@ function doPost(e) {
   <footer>
     <p>Octalysis Students · Basado en el marco de gamificación y motivación humana Octalysis de Yu-kai Chou</p>
     <p style="margin-top: 0.25rem;">Herramienta pedagógica abierta para explorar preferencias estudiantiles y concertar acuerdos de clase.</p>
+    <p style="margin-top: 0.35rem; font-size: 0.76rem; color: var(--text-dim);">
+      Código abierto (Licencia MIT) · <a href="https://github.com/chepechavez/octalysis-students" target="_blank" rel="noopener noreferrer" style="color: var(--white-hat); text-decoration: underline;">Ver repositorio en GitHub y crear tu propia versión (fork) ↗</a>
+    </p>
   </footer>
 
   <!-- ==========================================================================
@@ -4717,12 +4730,14 @@ function doPost(e) {
        ========================================================================== -->
   <script>
     /* ==========================================================================
-       0. CONFIGURACIÓN DEL BACKEND MAESTRO (GOOGLE APPS SCRIPT)
+       0. CONFIGURACIÓN DEL BACKEND EN LA NUBE (DESCENTRALIZADO POR DOCENTE)
        ==========================================================================
-       URL maestra desplegada en Google Apps Script para sincronizar salas,
-       nombres de cursos y respuestas en tiempo real en el modo rápido:
+       En la versión pública abierta cada docente conecta su propio Google Sheet
+       (/exec) al crear su sala, manteniendo 100 % la privacidad en su Drive.
+       Si realizas un fork institucional y deseas un backend central opcional,
+       puedes definir aquí tu URL de Google Apps Script terminada en /exec:
     */
-    const MASTER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwwy2VY46pqlMKBpdpdqN4fwRh1B9JA1Nfq4e64vW8Kw_VD3ZiqYRo9craxWi99NP7E/exec";
+    const MASTER_WEBHOOK_URL = "";
 
     /* ==========================================================================
        1. CATÁLOGO DE 24 MECÁNICAS ADAPTADAS AL ESTUDIANTE (ORTOGRAFÍA ESPAÑOLA)
@@ -4945,6 +4960,16 @@ function doPost(e) {
         return JSON.parse(new TextDecoder().decode(bytes));
       } catch (e) {
         return null;
+      }
+    }
+
+    function isValidAppsScriptWebhookUrl(url) {
+      if (!url) return false;
+      try {
+        const parsed = new URL(String(url).trim());
+        return parsed.protocol === 'https:' && parsed.hostname === 'script.google.com' && /\/exec$/i.test(parsed.pathname);
+      } catch (e) {
+        return false;
       }
     }
 
@@ -5470,14 +5495,16 @@ function doPost(e) {
       if (existingRaw) {
         try { existing = JSON.parse(existingRaw) || {}; } catch (e) {}
       }
+      const resolvedWebhook = roomObj.customWebhook || existing.customWebhook || '';
+      const resolvedStorage = roomObj.storageType || (resolvedWebhook ? 'custom_sheet' : (existing.storageType || 'cloud'));
       const merged = {
         code: roomObj.code.toUpperCase(),
         name: roomObj.name || existing.name || `Sala ${roomObj.code}`,
         pinHash: roomObj.pinHash || existing.pinHash || '',
         requireCedula: roomObj.requireCedula !== undefined ? Boolean(roomObj.requireCedula) : Boolean(existing.requireCedula),
         requireEmail: roomObj.requireEmail !== undefined ? Boolean(roomObj.requireEmail) : Boolean(existing.requireEmail),
-        storageType: existing.storageType || 'cloud',
-        customWebhook: existing.customWebhook || '',
+        storageType: resolvedStorage,
+        customWebhook: resolvedWebhook,
         createdAt: roomObj.createdAt || existing.createdAt || new Date().toISOString()
       };
       localStorage.setItem(getRoomStorageKey(merged.code), JSON.stringify(merged));
@@ -5546,7 +5573,7 @@ function doPost(e) {
       } catch (e) {}
     }
 
-    async function resolveRoomByQuery(rawInput) {
+    async function resolveRoomByQuery(rawInput, customWebhookOverride = '') {
       const parsed = parseRoomInput(rawInput);
       if (parsed.type === 'empty') {
         return { status: 'error', message: 'Escribe el nombre o el código de la sala.' };
@@ -5560,26 +5587,38 @@ function doPost(e) {
       }
 
       const localRooms = getSavedLocalRooms();
+      const customWh = (customWebhookOverride || '').trim();
+      const activeWebhook = customWh || (MASTER_WEBHOOK_URL || '').trim();
+      const attachCustomSource = (rm) => {
+        if (!rm) return rm;
+        if (customWh) {
+          return { ...rm, storageType: 'custom_sheet', customWebhook: customWh };
+        }
+        return rm;
+      };
 
       // Si ingresó un código exacto (ej. OCTA-798 o 798)
       if (parsed.type === 'code') {
         const localHit = localRooms.find(r => r.code.toUpperCase() === parsed.code);
-        const webhookUrl = (MASTER_WEBHOOK_URL || '').trim();
-        if (webhookUrl) {
+        const queryWebhook = customWh || (localHit && localHit.customWebhook) || (MASTER_WEBHOOK_URL || '').trim();
+        if (queryWebhook) {
           try {
-            const sep = webhookUrl.includes('?') ? '&' : '?';
-            const res = await fetch(`${webhookUrl}${sep}action=getRoom&roomId=${encodeURIComponent(parsed.code)}`);
+            const sep = queryWebhook.includes('?') ? '&' : '?';
+            const res = await fetch(`${queryWebhook}${sep}action=getRoom&roomId=${encodeURIComponent(parsed.code)}`);
             const data = await res.json();
             if (data && data.ok && data.room && data.room.code) {
-              const saved = saveDiscoveredRoomLocally(data.room);
+              const enriched = customWh ? attachCustomSource(data.room) : (localHit && localHit.customWebhook ? { ...data.room, storageType: 'custom_sheet', customWebhook: localHit.customWebhook } : data.room);
+              const saved = saveDiscoveredRoomLocally(enriched);
               return { status: 'found', room: saved };
             }
           } catch (e) {}
-          const indexList = await fetchCloudRoomsIndex(parsed.code);
-          const idxHit = indexList.find(r => String(r.code).toUpperCase() === parsed.code);
-          if (idxHit) {
-            const saved = saveDiscoveredRoomLocally(idxHit);
-            return { status: 'found', room: saved };
+          if (!customWh && (MASTER_WEBHOOK_URL || '').trim()) {
+            const indexList = await fetchCloudRoomsIndex(parsed.code);
+            const idxHit = indexList.find(r => String(r.code).toUpperCase() === parsed.code);
+            if (idxHit) {
+              const saved = saveDiscoveredRoomLocally(idxHit);
+              return { status: 'found', room: saved };
+            }
           }
         }
         if (localHit) {
@@ -5587,7 +5626,9 @@ function doPost(e) {
         }
         return {
           status: 'not_found',
-          message: `No encontramos ninguna sala con el código «${parsed.code}». Verifica el código con tu profesor o pide el enlace directo.`
+          message: activeWebhook
+            ? `No encontramos ninguna sala con el código «${parsed.code}». Verifica el código o pega el enlace completo de la sala.`
+            : `No encontramos «${parsed.code}» en este navegador. Pega el enlace completo de la sala (?sala=...) o indica la URL /exec de tu Google Sheet.`
         };
       }
 
@@ -5596,25 +5637,33 @@ function doPost(e) {
       const combinedMap = new Map();
       localRooms.forEach(r => combinedMap.set(r.code.toUpperCase(), r));
 
-      const cloudRooms = await fetchCloudRoomsIndex(parsed.query);
-      cloudRooms.forEach(r => {
-        if (r && r.code) combinedMap.set(r.code.toUpperCase(), r);
-      });
+      if (!customWh && (MASTER_WEBHOOK_URL || '').trim()) {
+        const cloudRooms = await fetchCloudRoomsIndex(parsed.query);
+        cloudRooms.forEach(r => {
+          if (r && r.code) combinedMap.set(r.code.toUpperCase(), r);
+        });
+      }
 
-      // También consultar getRoom directo por si el backend v2.3.0 lo resuelve por nombre
-      const webhookUrl = (MASTER_WEBHOOK_URL || '').trim();
-      if (webhookUrl) {
+      if (activeWebhook) {
         try {
-          const sep = webhookUrl.includes('?') ? '&' : '?';
-          const res = await fetch(`${webhookUrl}${sep}action=getRoom&roomId=${encodeURIComponent(parsed.query)}`);
-          const data = await res.json();
-          if (data && data.ok) {
+          const sep = activeWebhook.includes('?') ? '&' : '?';
+          const [searchRes, getRes] = await Promise.allSettled([
+            fetch(`${activeWebhook}${sep}action=searchRooms&query=${encodeURIComponent(parsed.query)}`).then(r => r.json()),
+            fetch(`${activeWebhook}${sep}action=getRoom&roomId=${encodeURIComponent(parsed.query)}`).then(r => r.json())
+          ]);
+          if (searchRes.status === 'fulfilled' && searchRes.value && searchRes.value.ok && Array.isArray(searchRes.value.rooms)) {
+            searchRes.value.rooms.forEach(m => {
+              if (m && m.code && m.code !== 'OCTA-INDEX') combinedMap.set(m.code.toUpperCase(), attachCustomSource(m));
+            });
+          }
+          if (getRes.status === 'fulfilled' && getRes.value && getRes.value.ok) {
+            const data = getRes.value;
             if (data.room && data.room.code && data.room.code !== 'OCTA-INDEX') {
-              combinedMap.set(data.room.code.toUpperCase(), data.room);
+              combinedMap.set(data.room.code.toUpperCase(), attachCustomSource(data.room));
             }
             if (Array.isArray(data.matches)) {
               data.matches.forEach(m => {
-                if (m && m.code && m.code !== 'OCTA-INDEX') combinedMap.set(m.code.toUpperCase(), m);
+                if (m && m.code && m.code !== 'OCTA-INDEX') combinedMap.set(m.code.toUpperCase(), attachCustomSource(m));
               });
             }
           }
@@ -5640,7 +5689,9 @@ function doPost(e) {
 
       return {
         status: 'not_found',
-        message: `No se encontró ninguna sala llamada «${parsed.query}». Verifica cómo la escribió tu profesor o ingresa el código OCTA-XXX.`
+        message: activeWebhook
+          ? `No se encontró ninguna sala llamada «${parsed.query}». Verifica el nombre, el código OCTA-XXX o pega el enlace completo.`
+          : `No se encontró «${parsed.query}» en este navegador. Si la creaste en otro equipo, pega el enlace completo de la sala (?sala=...) o la URL /exec de tu Google Sheet.`
       };
     }
 
@@ -5708,6 +5759,7 @@ function doPost(e) {
       e.preventDefault();
       const roomInput = document.getElementById('welcomeTeacherRoomInput');
       const pinInput = document.getElementById('welcomeTeacherPinInput');
+      const webhookInput = document.getElementById('welcomeTeacherWebhookInput');
       const errEl = document.getElementById('welcomeTeacherLoginError');
       const matchesBox = document.getElementById('welcomeTeacherMatchesBox');
       const matchesList = document.getElementById('welcomeTeacherMatchesList');
@@ -5715,7 +5767,15 @@ function doPost(e) {
 
       const rawRoom = (roomInput?.value || '').trim();
       const enteredPin = (pinInput?.value || '').trim();
+      const customWebhook = (webhookInput?.value || '').trim();
       if (!rawRoom || !enteredPin) return;
+
+      if (customWebhook && !isValidAppsScriptWebhookUrl(customWebhook)) {
+        errEl.style.display = 'block';
+        errEl.style.color = 'var(--black-hat)';
+        errEl.textContent = '⚠️ La URL del Google Sheet debe ser una aplicación web válida de Apps Script (https://script.google.com/.../exec).';
+        return;
+      }
 
       errEl.style.display = 'block';
       errEl.style.color = 'var(--text-muted)';
@@ -5723,14 +5783,14 @@ function doPost(e) {
       matchesBox.style.display = 'none';
       if (submitBtn) submitBtn.disabled = true;
 
-      const result = await resolveRoomByQuery(rawRoom);
+      const result = await resolveRoomByQuery(rawRoom, customWebhook);
       if (submitBtn) submitBtn.disabled = false;
 
       if (result.status === 'multiple' && Array.isArray(result.matches)) {
         // Si varias salas coinciden por nombre parcial, probar primero si el PIN coincide exactamente con una sola
         const pinMatchedRooms = result.matches.filter(rm => rm.pinHash && hashRoomPin(rm.code, enteredPin) === rm.pinHash);
         if (pinMatchedRooms.length === 1) {
-          completeTeacherLoginToRoom(pinMatchedRooms[0], enteredPin);
+          completeTeacherLoginToRoom(pinMatchedRooms[0], enteredPin, errEl);
           return;
         }
         errEl.style.display = 'none';
@@ -5748,7 +5808,7 @@ function doPost(e) {
           btn.onclick = () => {
             roomInput.value = rm.code;
             matchesBox.style.display = 'none';
-            completeTeacherLoginToRoom(rm, enteredPin);
+            completeTeacherLoginToRoom(rm, enteredPin, errEl);
           };
           matchesList.appendChild(btn);
         });
@@ -5758,17 +5818,17 @@ function doPost(e) {
 
       if (result.status !== 'found' || !result.room) {
         errEl.style.color = 'var(--black-hat)';
-        errEl.textContent = result.message || 'No encontramos esa sala. Verifica el nombre o código OCTA-XXX.';
+        errEl.textContent = result.message || 'No encontramos esa sala. Pega el enlace completo (?sala=...) o tu URL /exec.';
         return;
       }
 
-      await completeTeacherLoginToRoom(result.room, enteredPin, errEl);
+      await completeTeacherLoginToRoom(result.room, enteredPin, errEl, result.params || new URLSearchParams());
     }
 
-    async function completeTeacherLoginToRoom(targetRoom, enteredPin, errEl = null) {
+    async function completeTeacherLoginToRoom(targetRoom, enteredPin, errEl = null, urlParams = new URLSearchParams()) {
       const errorBox = errEl || document.getElementById('welcomeTeacherLoginError');
       const saved = saveDiscoveredRoomLocally(targetRoom);
-      loadRoomConfig(saved.code, new URLSearchParams());
+      loadRoomConfig(saved.code, urlParams);
 
       if (!currentRoom.pinHash && getActiveWebhookUrl()) {
         await fetchCloudRoomAndSubmissions();
@@ -5778,7 +5838,7 @@ function doPost(e) {
         if (errorBox) {
           errorBox.style.display = 'block';
           errorBox.style.color = 'var(--black-hat)';
-          errorBox.textContent = `No se encontró el PIN registrado para la sala ${currentRoom.code}. Verifica el código o abre el enlace que guardaste al crearla.`;
+          errorBox.textContent = `No se encontró el PIN registrado para la sala ${currentRoom.code}. Verifica el código o abre el enlace completo (?sala=...) que guardaste al crearla.`;
         }
         return;
       }
@@ -5800,7 +5860,7 @@ function doPost(e) {
 
       const shareUrl = buildRoomShareUrl(currentRoom);
       window.history.pushState({ path: shareUrl }, '', shareUrl);
-      enterRoomWithCode(currentRoom.code, new URLSearchParams(), { asTeacherAuthenticated: true });
+      enterRoomWithCode(currentRoom.code, urlParams, { asTeacherAuthenticated: true });
     }
 
     /* ==========================================================================
@@ -5998,15 +6058,14 @@ function doPost(e) {
       document.getElementById('checkRequireCedula').checked = false;
       document.getElementById('checkRequireEmail').checked = false;
       document.getElementById('customWebhookUrl').value = '';
-      document.querySelector('input[name="storageType"][value="cloud"]').checked = true;
       toggleStorageCustomField();
       openModal('modalCreateRoom');
       setTimeout(() => document.getElementById('newRoomName')?.focus(), 80);
     }
 
     function toggleStorageCustomField() {
-      const isCustom = document.querySelector('input[name="storageType"]:checked').value === 'custom_sheet';
-      document.getElementById('customSheetWebhookGroup').style.display = isCustom ? 'block' : 'none';
+      const grp = document.getElementById('customSheetWebhookGroup');
+      if (grp) grp.style.display = 'block';
     }
 
     async function handleCreateRoomSubmit(e) {
@@ -6016,7 +6075,7 @@ function doPost(e) {
       const confirmPin = document.getElementById('confirmRoomPin').value.trim();
       const reqCed = document.getElementById('checkRequireCedula').checked;
       const reqMail = document.getElementById('checkRequireEmail').checked;
-      const storage = document.querySelector('input[name="storageType"]:checked').value;
+      const storage = 'custom_sheet';
       const webhook = document.getElementById('customWebhookUrl').value.trim();
       const nameErrEl = document.getElementById('createRoomNameError');
       const submitBtn = document.getElementById('btnCreateRoomSubmit');
@@ -6036,13 +6095,13 @@ function doPost(e) {
         return;
       }
 
-      if (storage === 'custom_sheet' && !webhook) {
-        alert('Ingresa la URL de tu aplicación web de Google Apps Script o selecciona el modo rápido.');
+      if (!isValidAppsScriptWebhookUrl(webhook)) {
+        alert('Ingresa la URL válida de tu aplicación web de Google Apps Script (debe comenzar con https://script.google.com/ y terminar en /exec). Si aún no la tienes, abre «Ver guía paso a paso y copiar código».');
         document.getElementById('customWebhookUrl').focus();
         return;
       }
 
-      // Validar que el nombre de la sala no esté duplicado (para que los estudiantes entren sin confusión por nombre)
+      // Validar que el nombre de la sala no esté duplicado (para evitar confusiones en el curso)
       const nameNorm = normalizeText(name);
       if (nameNorm === 'octa-demo' || nameNorm === 'demo' || nameNorm === 'taller demostrativo' || nameNorm === 'taller demostrativo de gamificacion') {
         nameErrEl.textContent = '⚠️ Ese nombre está reservado para la sala demostrativa. Elige el nombre de tu asignatura y grupo.';
@@ -6057,8 +6116,17 @@ function doPost(e) {
       }
 
       const localRooms = getSavedLocalRooms();
-      const cloudRooms = await fetchCloudRoomsIndex(name);
-      const allKnown = [...localRooms, ...cloudRooms];
+      let sheetRooms = [];
+      try {
+        const sep = webhook.includes('?') ? '&' : '?';
+        const res = await fetch(`${webhook}${sep}action=searchRooms&query=${encodeURIComponent(name)}`);
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.rooms)) {
+          sheetRooms = data.rooms;
+        }
+      } catch (err) {}
+      const cloudRooms = (MASTER_WEBHOOK_URL || '').trim() ? await fetchCloudRoomsIndex(name) : [];
+      const allKnown = [...localRooms, ...sheetRooms, ...cloudRooms];
       const duplicateRoom = allKnown.find(r => r && r.code !== 'OCTA-INDEX' && normalizeText(r.name) === nameNorm);
 
       if (submitBtn) {
@@ -6105,13 +6173,15 @@ function doPost(e) {
       // Reiniciar estado de formulario estudiantil
       resetStudentSurveyStateForRoom(randomCode);
 
-      // Sincronizar sala en la nube y en el índice de búsqueda por nombre
+      // Sincronizar sala directamente en el Google Sheet del docente
       syncRoomConfigToCloud(currentRoom, pinHash);
-      registerRoomInCloudIndex(currentRoom);
+      if (currentRoom.storageType === 'cloud' && (MASTER_WEBHOOK_URL || '').trim()) {
+        registerRoomInCloudIndex(currentRoom);
+      }
 
       closeModal('modalCreateRoom');
 
-      // Actualizar barra de direcciones con la URL completa firmada
+      // Actualizar barra de direcciones con la URL completa firmada (incluye &cfg= y &wh=)
       const shareUrl = buildRoomShareUrl(currentRoom);
       window.history.pushState({ path: shareUrl }, '', shareUrl);
 
@@ -6136,7 +6206,14 @@ function doPost(e) {
       document.getElementById('editNewPin').value = '';
       document.getElementById('editConfirmPin').value = '';
       document.getElementById('editPinMatchMsg').textContent = '';
-      document.getElementById('editWebhookUrl').value = currentRoom.customWebhook || '';
+      const webhookInput = document.getElementById('editWebhookUrl');
+      const webhookGroup = document.getElementById('editWebhookUrlGroup');
+      if (webhookInput) webhookInput.value = currentRoom.customWebhook || '';
+      if (webhookGroup && webhookInput) {
+        const isDemo = currentRoom.code === 'OCTA-DEMO';
+        webhookGroup.style.display = isDemo ? 'none' : 'block';
+        webhookInput.required = !isDemo;
+      }
       openModal('modalRoomSettings');
     }
 
@@ -6165,20 +6242,25 @@ function doPost(e) {
         sessionStorage.setItem(`auth_${currentRoom.code}`, currentRoom.pinHash);
       }
 
+      if (currentRoom.code !== 'OCTA-DEMO') {
+        if (!isValidAppsScriptWebhookUrl(webhook)) {
+          alert('Debes ingresar una URL válida de Google Apps Script (/exec) para sincronizar las respuestas en tu Google Sheet.');
+          document.getElementById('editWebhookUrl').focus();
+          return;
+        }
+        currentRoom.storageType = 'custom_sheet';
+        currentRoom.customWebhook = webhook;
+      }
+
       currentRoom.name = newName;
       currentRoom.requireCedula = reqCed;
       currentRoom.requireEmail = reqMail;
-      if (webhook) {
-        currentRoom.storageType = 'custom_sheet';
-        currentRoom.customWebhook = webhook;
-      } else {
-        currentRoom.storageType = 'cloud';
-        currentRoom.customWebhook = '';
-      }
 
       saveRoomConfigToLocal();
       syncRoomConfigToCloud(currentRoom, previousPinHash);
-      registerRoomInCloudIndex(currentRoom);
+      if (currentRoom.storageType === 'cloud' && (MASTER_WEBHOOK_URL || '').trim()) {
+        registerRoomInCloudIndex(currentRoom);
+      }
 
       const updatedUrl = buildRoomShareUrl(currentRoom);
       window.history.pushState({ path: updatedUrl }, '', updatedUrl);
@@ -6258,12 +6340,13 @@ function doPost(e) {
         `PIN privado del profesor       : ${pinText}`,
         `Fecha de registro              : ${new Date().toLocaleString()}`,
         '',
-        'ENLACE DIRECTO PARA TUS ESTUDIANTES:',
+        'ENLACE DIRECTO DE LA SALA (ESTUDIANTES Y REINGRESO DOCENTE):',
         shareUrl,
         '',
         'NOTA IMPORTANTE:',
-        'Guarda este recordatorio. Por privacidad, la aplicación no',
-        'almacena correos de recuperación de contraseñas.',
+        'Guarda este recordatorio y el enlace completo (incluye la conexión',
+        'segura a tu Google Sheet para reingresar desde cualquier equipo).',
+        'Por privacidad, la app no utiliza cuentas ni recuperación de PIN.',
         '=========================================================='
       ].join('\r\n');
     }
@@ -6393,6 +6476,12 @@ function doPost(e) {
       setTimeout(() => document.getElementById('inputTeacherPin').focus(), 100);
     }
 
+    function enterDemoStudentModeDirectly() {
+      const shareUrl = `${window.location.href.split('?')[0].split('#')[0]}?sala=${DEMO_ROOM.code}`;
+      window.history.pushState({ path: shareUrl }, '', shareUrl);
+      enterRoomWithCode(DEMO_ROOM.code, new URLSearchParams());
+    }
+
     function enterDemoTeacherModeDirectly() {
       loadRoomConfig(DEMO_ROOM.code, new URLSearchParams());
       resetStudentSurveyStateForRoom(DEMO_ROOM.code);
@@ -6420,7 +6509,7 @@ function doPost(e) {
       // Si el docente escribió otra sala distinta a la actual en el campo de sala, resolverla primero
       if (targetQuery && normalizeText(targetQuery) !== normalizeText(currentRoom.code) && normalizeText(targetQuery) !== normalizeText(currentRoom.name)) {
         if (submitBtn) submitBtn.disabled = true;
-        const resolved = await resolveRoomByQuery(targetQuery);
+        const resolved = await resolveRoomByQuery(targetQuery, currentRoom.customWebhook || '');
         if (submitBtn) submitBtn.disabled = false;
         if (resolved.status === 'found' && resolved.room) {
           const saved = saveDiscoveredRoomLocally(resolved.room);

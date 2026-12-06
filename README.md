@@ -1,7 +1,7 @@
 # ⬡ Octalysis Students
 > **Plataforma web de sondeo motivacional y cocreación de acuerdos de clase basada en el modelo Octalysis.**
 
-![Versión](https://img.shields.io/badge/versión-2.3.7-cyan.svg)
+![Versión](https://img.shields.io/badge/versión-2.4.0-cyan.svg)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-purple.svg)
 ![Despliegue](https://img.shields.io/badge/GitHub%20Pages-listo-emerald.svg)
 
@@ -25,11 +25,12 @@ Permite explorar qué impulsos psicológicos y reglas de funcionamiento motivan 
 5. **Catálogo secuencial limpio sin redundancias (`v2.3.3`):** eliminación de las 48 píldoras repetitivas de sombrero y motivación en las 24 tarjetas del acordeón final; la clasificación teórica se muestra en la cabecera del Core Drive y las tarjetas individuales destacan con protagonismo absoluto las medallas de votación del alumno (`🥇`, `🥈`, `🥉`, `✓`).
 6. **Claridad pedagógica en mecánicas de aula (`v2.3.4`):** incorporación de ejemplos cotidianos y aplicados en la descripción de las tarjetas (como los comodines con fecha de caducidad: prórroga de 48 horas sin penalización, reintento de actividad o descarte de la nota más baja), garantizando comprensión inmediata y sin ambigüedades en el aula.
 
-### 🎨 Rediseño visual del flujo de bienvenida y acceso (`v2.3.1`)
+### 🎨 Rediseño visual del flujo de bienvenida, prueba inmediata y privacidad (`v2.3.1` – `v2.4.0`)
 1. **Selección inicial de perfil estilizada:** tarjetas interactivas de alto impacto visual para elegir entre **🎒 Soy estudiante** y **👨‍🏫 Soy profesor**, con micro-interacciones hover, íconos luminosos y viñetas pedagógicas de características clave.
-2. **Acceso de estudiante centrado y salas recientes:** buscador estilizado con foco activo, tarjeta de asistencia contextual para códigos QR y enlaces directos, junto con chips de acceso rápido a salas visitadas recientemente guardadas en el navegador.
-3. **Portal docente simétrico en 3 columnas:** distribución equilibrada para **👀 Ver sala demo (`OCTA-DEMO`)**, **🔓 Entrar a mi sala** y **✨ Crear sala nueva**, con visualizador/ocultador interactivo de PIN (`👁️`/`🙈`) y cuadro de advertencias de seguridad unificado.
-4. **Prevención de parpadeo de tema (Anti-FOUC):** carga síncrona inmediata en `<head>` para garantizar que la transición entre tema claro y oscuro sea instantánea sin saltos cromáticos.
+2. **Prueba inmediata en 1 clic para ambos perfiles (`v2.4.0`):** tanto **Soy estudiante** (`👀 Probar encuesta demo`) como **Soy profesor** (`👀 Abrir panel demostrativo`) cuentan con acceso directo de 1 clic a la sala `OCTA-DEMO` para explorar el flujo completo sin registro ni configuración previa.
+3. **Acceso de estudiante centrado y salas recientes:** buscador estilizado con foco activo, tarjeta de asistencia contextual para códigos QR y enlaces directos, junto con chips de acceso rápido a salas visitadas recientemente guardadas en el navegador.
+4. **Portal docente simétrico y acceso multi-equipo (`v2.4.0`):** distribución equilibrada para **👀 Ver sala demo (`OCTA-DEMO`)**, **🔓 Entrar a mi sala** (acepta nombre/código, enlace completo `?sala=...` o URL `/exec` opcional al cambiar de computador) y **✨ Crear sala nueva** conectada al Google Sheet propio del docente, con visualizador/ocultador interactivo de PIN (`👁️`/`🙈`).
+5. **Prevención de parpadeo de tema (Anti-FOUC):** carga síncrona inmediata en `<head>` para garantizar que la transición entre tema claro y oscuro sea instantánea sin saltos cromáticos.
 
 ### 📱 Diseño 100 % responsivo y adaptabilidad multi-pantalla
 - **Móviles (desde 320px):** cabecera compacta con auto-ocultación de etiquetas de texto secundarias, rejilla fluida para las 24 tarjetas del catálogo, bandeja de selección flotante que pasa a flujo natural (`relative`) para no obstruir la lectura, botones de exportación a ancho completo (`100%`) y modales con salto de línea seguro.
@@ -70,21 +71,18 @@ Permite explorar qué impulsos psicológicos y reglas de funcionamiento motivan 
 
 ## 🛠️ Arquitectura de sincronización en la nube (Google Apps Script)
 
-El repositorio incluye el backend multi-sala listo para copiar y pegar en [`google-apps-script/Code.gs`](google-apps-script/Code.gs), el cual soporta dos modalidades:
+El repositorio incluye el backend multi-sala listo para copiar y pegar en [`google-apps-script/Code.gs`](google-apps-script/Code.gs). Para proteger la privacidad de los cursos en la versión pública abierta, la aplicación opera de forma descentralizada:
 
-### 1. Modo rápido (hoja maestra del proyecto)
-Pensado para que cualquier profesor invitado cree su sala sin tocar hojas de cálculo:
-1. Crea un Google Sheet vacío en tu cuenta administradora y abre **Extensiones > Apps Script**.
-2. Pega el contenido íntegro de [`google-apps-script/Code.gs`](google-apps-script/Code.gs) y guarda.
-3. Haz clic en **Implementar > Nueva implementación > Aplicación web**.
-4. Configura **Ejecutar como:** *Yo* y **Quién tiene acceso:** *Cualquier persona*.
-5. Copia la URL generada (terminada en `/exec`) y pégala en la constante `MASTER_WEBHOOK_URL` de [`index.html`](index.html) (línea 2213).
+### 1. Google Sheet propio por docente (modo activo en la versión pública)
+Los datos de tus estudiantes viajan **100 % directo a tu propio Google Drive**, sin servidores compartidos ni intermediarios:
+1. Crea un Google Sheet personal (o usa el acceso directo `sheets.new` de la guía integrada), pega [`google-apps-script/Code.gs`](google-apps-script/Code.gs) en **Extensiones > Apps Script** y publícalo como **Aplicación web** (*Ejecutar como: Yo* · *Quién tiene acceso: Cualquier persona*).
+2. En **✨ Crear sala nueva** (y desde el mismo modal con copiado en 1 clic), pega la URL `/exec` generada.
+3. La plataforma incrusta automáticamente la configuración firmada (`&cfg=`) y el identificador del script (`&wh=`) en el enlace y en el código QR, permitiéndote también reingresar desde otro computador pegando tu enlace guardado o tu URL `/exec`.
 
-### 2. Usar mi propio Google Sheet (privacidad total por docente)
-Si un profesor prefiere que los datos de sus estudiantes viajen **100 % directo a su propio Google Drive**:
-1. Crea un Google Sheet personal, pega [`google-apps-script/Code.gs`](google-apps-script/Code.gs) en **Extensiones > Apps Script** y publícalo como **Aplicación web** (*Cualquier persona*).
-2. Al crear la sala en la página, elige **Usar mi propio Google Sheet** y pega su URL `/exec`.
-3. La plataforma incrusta automáticamente el identificador del script (`&wh=`) en el enlace y en el código QR de los estudiantes para que todas las respuestas lleguen exclusivamente a su hoja.
+### 2. Opcional para despliegues propios (fork institucional con hoja maestra)
+Si haces *fork* del repositorio para una institución o equipo y deseas habilitar un backend central compartido sin que cada docente configure su hoja:
+1. Despliega [`google-apps-script/Code.gs`](google-apps-script/Code.gs) en una hoja maestra administradora.
+2. Pega la URL `/exec` en la constante `MASTER_WEBHOOK_URL` de [`index.html`](index.html).
 
 ---
 

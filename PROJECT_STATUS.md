@@ -1,7 +1,7 @@
 # Estado del proyecto: Octalysis Students
 
-**Última actualización:** 10 de noviembre de 2026  
-**Versión actual:** `2.3.9`  
+**Última actualización:** 6 de diciembre de 2026  
+**Versión actual:** `2.4.0`  
 **Repositorio:** `https://github.com/chepechavez/octalysis-students` (rama `main`)  
 **Referencia base:** `https://github.com/chepechavez/octalysis-game`  
 **Propósito de este documento:** servir como bitácora viva de estado arquitectónico, cambios realizados y pasos opcionales pendientes para continuar el desarrollo sin fricciones desde cualquiera de los equipos de trabajo del autor.
@@ -10,7 +10,7 @@
 
 ## 1. Resumen ejecutivo del estado actual
 
-La plataforma **Octalysis Students (`v2.3.9`)** se encuentra **100 % funcional, conectada al backend maestro de Google Apps Script (`MASTER_WEBHOOK_URL`), verificada sin errores y lista para proyección en aula y uso estudiantil multi-dispositivo**. En las iteraciones del 10 de noviembre de 2026 (`v2.3.2` a `v2.3.9`) se optimizó la experiencia de usuario (UX) aplicando principios de prevención de errores, legibilidad y reducción de ruido cognitivo: se simplificaron los ejes de equilibrio motivacional en la devolución estudiantil eliminando la interactividad y subrayado redundantes sobre las etiquetas de porcentaje para dejar los dos botones informativos canónicos como único disparador modal, se retiró el botón fuera de contexto «Crear nueva sala» de la barra docente activa, se unificaron las tres descargas (Excel, PDF y CSV) en un elegante menú desplegable interactivo `📥 Descargar reportes ▾` con insignias y descripciones de cada formato, se implementó la visibilidad contextual inteligente del botón de profesor (oculto para alumnos comunes, activo con 1 clic para docentes autenticados), la confirmación preventiva al pulsar «Cambiar sala» (protegiendo el avance no enviado del estudiante), el banner de retorno de emergencia en la pantalla de bienvenida, la limpieza de etiquetas redundantes en las 24 tarjetas del catálogo secuencial (eliminando 48 píldoras repetitivas), la clarificación pedagógica con ejemplos concretos en la tarjeta de comodines (CD8), la corrección integral de contrastes en el botón de permanencia del modal de salida bajo el tema claro, y la optimización minimalista de la fundamentación pedagógica en el panel docente (Opción C: 2 únicos botones nítidos y centrados al pie del cuadrante 2D, eliminando saturación en KPIs, cabeceras y ejes).
+La plataforma **Octalysis Students (`v2.4.0`)** se encuentra **100 % funcional, verificada para publicación abierta (LinkedIn / GitHub Pages) con arquitectura descentralizada por docente y prueba demostrativa inmediata para ambos perfiles**. En la versión `v2.4.0` se preparó el lanzamiento público eliminando la exposición de datos de terceros en una hoja compartida (`MASTER_WEBHOOK_URL = ""`), dejando la conexión al **Google Sheet propio del docente** como el único modo de sincronización al crear o editar salas, incorporando el acceso de 1 clic a la **encuesta demo para estudiantes (`OCTA-DEMO`)**, habilitando el reingreso docente multi-equipo mediante enlace guardado (`?sala=...`) o URL `/exec` opcional, corrigiendo la preservación de `customWebhook` en `saveDiscoveredRoomLocally` y añadiendo el enlace al repositorio MIT en el pie de página. En las iteraciones previas (`v2.3.2` a `v2.3.9`) se optimizó la experiencia de usuario (UX) aplicando principios de prevención de errores, legibilidad y reducción de ruido cognitivo: se simplificaron los ejes de equilibrio motivacional en la devolución estudiantil eliminando la interactividad y subrayado redundantes sobre las etiquetas de porcentaje para dejar los dos botones informativos canónicos como único disparador modal, se retiró el botón fuera de contexto «Crear nueva sala» de la barra docente activa, se unificaron las tres descargas (Excel, PDF y CSV) en un elegante menú desplegable interactivo `📥 Descargar reportes ▾` con insignias y descripciones de cada formato, se implementó la visibilidad contextual inteligente del botón de profesor (oculto para alumnos comunes, activo con 1 clic para docentes autenticados), la confirmación preventiva al pulsar «Cambiar sala» (protegiendo el avance no enviado del estudiante), el banner de retorno de emergencia en la pantalla de bienvenida, la limpieza de etiquetas redundantes en las 24 tarjetas del catálogo secuencial (eliminando 48 píldoras repetitivas), la clarificación pedagógica con ejemplos concretos en la tarjeta de comodines (CD8), la corrección integral de contrastes en el botón de permanencia del modal de salida bajo el tema claro, y la optimización minimalista de la fundamentación pedagógica en el panel docente (Opción C: 2 únicos botones nítidos y centrados al pie del cuadrante 2D, eliminando saturación en KPIs, cabeceras y ejes).
 
 ---
 
@@ -67,17 +67,17 @@ La plataforma **Octalysis Students (`v2.3.9`)** se encuentra **100 % funcional, 
 
 | Archivo | Estado | Descripción |
 | :--- | :--- | :--- |
-| [`index.html`](index.html) | ✅ Completo y verificado | Aplicación SPA completa (`v2.3.0`) con flujo de bienvenida, tema claro/oscuro y `MASTER_WEBHOOK_URL` activo |
+| [`index.html`](index.html) | ✅ Completo y verificado | Aplicación SPA completa (`v2.4.0`) con prueba demo en 1 clic, tema claro/oscuro y sincronización descentralizada por docente |
 | [`google-apps-script/Code.gs`](google-apps-script/Code.gs) | ✅ Actualizado (`v2.3.0`) | Backend multi-sala para Google Sheets (`Salas` y `Respuestas`) con búsqueda por nombre/código y validación de duplicados |
 | [`README.md`](README.md) | ✅ Actualizado | Documentación de uso pedagógico, despliegue en GitHub Pages y Apps Script |
 | [`PROJECT_STATUS.md`](PROJECT_STATUS.md) | ✅ Actualizado | Bitácora técnica viva para continuidad entre equipos |
 
 ---
 
-## 4. Sincronización maestra en la nube (`MASTER_WEBHOOK_URL`)
+## 4. Sincronización en la nube (`MASTER_WEBHOOK_URL` y modo descentralizado)
 
-- **Estado:** ✅ **Configurada y activa** en [`index.html`](index.html) (`const MASTER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwwy2VY46pqlMKBpdpdqN4fwRh1B9JA1Nfq4e64vW8Kw_VD3ZiqYRo9craxWi99NP7E/exec";`).
-- **Compatibilidad retroactiva:** el frontend mantiene simultáneamente un registro de índice en la fila `OCTA-INDEX` de la pestaña `Salas`, por lo que la búsqueda de salas por nombre y la validación de nombres duplicados funcionan de inmediato tanto con la implementación actual del webhook como al actualizar el código de Apps Script a `v2.3.0`.
+- **Estado en el repositorio público (`v2.4.0`):** `MASTER_WEBHOOK_URL = ""` en [`index.html`](index.html). Ninguna sala nueva escribe datos en una hoja compartida del autor; cada docente conecta su propia URL `/exec` de Google Apps Script (validada por `isValidAppsScriptWebhookUrl`) y las respuestas viajan exclusivamente a su Google Drive.
+- **Compatibilidad para forks institucionales:** si se realiza un *fork* para uso interno de una institución, basta con asignar la URL `/exec` deseada a `MASTER_WEBHOOK_URL` en [`index.html`](index.html). El soporte de índice (`OCTA-INDEX`) sigue disponible automáticamente cuando `MASTER_WEBHOOK_URL` tiene un valor configurado.
 
 ---
 
@@ -98,6 +98,14 @@ git push origin main
 ---
 
 ## 6. Historial de cambios
+
+- **2026-12-06 (`v2.4.0`):**
+  - **Preparación para lanzamiento público abierto (LinkedIn / GitHub Pages) con privacidad por defecto:**
+    - **Descentralización total (`MASTER_WEBHOOK_URL = ""`):** se retiró la URL personal de Apps Script del código público y de la documentación para evitar mezcla o almacenamiento de datos estudiantiles de terceros en la cuenta del autor.
+    - **Google Sheet propio como único modo en creación y edición de salas:** en `#modalCreateRoom` se retiró el selector de «Modo rápido» compartido dejando visible directamente la conexión `/exec` del docente (con guía de 3 minutos y copiado en 1 clic); en `handleCreateRoomSubmit` y `handleSaveRoomSettings` se validan URLs de `script.google.com` terminadas en `/exec` mediante `isValidAppsScriptWebhookUrl()` y se verifican duplicados en la hoja del propio docente.
+    - **Prueba inmediata en 1 clic para Estudiantes (`enterDemoStudentModeDirectly`):** se agregó la tarjeta y botón `#btnStudentDemoQuick` (`👀 Probar encuesta demo →`) en `#welcomeStepStudent`, equiparando la experiencia de descubrimiento inmediato con la vista docente de `OCTA-DEMO`.
+    - **Reingreso docente multi-equipo y corrección en `saveDiscoveredRoomLocally`:** en `#welcomeStepTeacher` («Entrar a mi sala») se añadió soporte explícito para pegar enlaces `?sala=...` y un bloque desplegable opcional (`#welcomeTeacherWebhookInput`) para consultar salas directamente contra la URL `/exec` del profesor desde otro computador; además se corrigió `saveDiscoveredRoomLocally()` y `completeTeacherLoginToRoom()` para preservar `storageType`, `customWebhook` y parámetros URL (`&cfg=`, `&wh=`).
+    - **Enlace al repositorio MIT en `<footer>` y recordatorio docente actualizado:** enlace directo a GitHub para quienes deseen personalizar o hacer *fork*, y nota explícita en `buildTeacherCredentialsText()` sobre el resguardo del enlace completo para reingreso multi-dispositivo.
 
 - **2026-11-10 (`v2.3.7`):**
   - **Optimización y eliminación de redundancias visuales en el panel docente (Opción C):**
