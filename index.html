@@ -3816,7 +3816,7 @@
             <h3>📋 Registro individual de respuestas</h3>
             <p>Datos actualizados listos para exportar a Excel, PDF o CSV</p>
           </div>
-          <input type="text" id="tableSearchInput" placeholder="Buscar por nombre, cédula o correo..." class="form-input" style="width: 265px; padding: 0.45rem 0.75rem; font-size: 0.82rem;" oninput="renderSubmissionsTable()">
+          <input type="text" id="tableSearchInput" placeholder="Buscar estudiante..." class="form-input" style="width: 240px; padding: 0.45rem 0.75rem; font-size: 0.82rem;" oninput="renderSubmissionsTable()">
         </div>
         <div class="table-container">
           <table>
@@ -3824,8 +3824,6 @@
               <tr>
                 <th>Hora</th>
                 <th>Estudiante</th>
-                <th id="thCedula">Cédula / documento</th>
-                <th id="thEmail">Correo institucional</th>
                 <th>Prioridad 1 (regla de oro)</th>
                 <th>Prioridades 2 y 3</th>
                 <th>Sombrero (B / N)</th>
@@ -3851,22 +3849,12 @@
         <span class="cd-pill white" id="onboardingRoomBadge">Sala: OCTA-DEMO</span>
       </div>
       <h3 style="text-align: center;" id="onboardingCourseTitle">Te damos la bienvenida al sondeo</h3>
-      <p style="text-align: center;">Ingresa tus datos para personalizar tu perfil y registrar tus preferencias en esta asignatura.</p>
+      <p style="text-align: center;">Ingresa tu nombre o apodo para personalizar tu perfil y registrar tus preferencias en esta asignatura.</p>
 
       <form onsubmit="saveStudentOnboarding(event)">
         <div class="form-group">
           <label class="form-label" for="inputStudentNick">Nombre o apodo *</label>
           <input type="text" id="inputStudentNick" class="form-input" maxlength="45" placeholder="Ej. Camila M. (máx. 45 caracteres)" required>
-        </div>
-
-        <div class="form-group" id="groupStudentCedula" style="display: none;">
-          <label class="form-label" for="inputStudentCedula">Número de cédula o documento de identidad *</label>
-          <input type="text" id="inputStudentCedula" class="form-input" maxlength="30" placeholder="Ej. 1144123456">
-        </div>
-
-        <div class="form-group" id="groupStudentEmail" style="display: none;">
-          <label class="form-label" for="inputStudentEmail">Correo o usuario institucional *</label>
-          <input type="email" id="inputStudentEmail" class="form-input" maxlength="100" placeholder="Ej. camila.moreno@uao.edu.co">
         </div>
 
         <button type="submit" class="form-submit-btn">Ingresar al catálogo →</button>
@@ -3913,20 +3901,6 @@
           <button type="button" onclick="togglePinVisibility('newRoomPin', 'confirmRoomPin')" style="background: none; border: none; color: var(--white-hat); font-size: 0.76rem; cursor: pointer;">👁️ Mostrar / ocultar PIN</button>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Datos solicitados a los estudiantes:</label>
-          <div class="form-checkbox-group">
-            <label class="checkbox-label">
-              <input type="checkbox" id="checkRequireCedula">
-              <span>Solicitar número de cédula o documento de identidad</span>
-            </label>
-            <label class="checkbox-label">
-              <input type="checkbox" id="checkRequireEmail">
-              <span>Solicitar correo o usuario institucional (ej. @uao.edu.co)</span>
-            </label>
-          </div>
-        </div>
-
         <div class="form-group" id="customSheetWebhookGroup">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.35rem;">
             <label class="form-label" for="customWebhookUrl" style="margin: 0;">URL de tu Google Apps Script (/exec) *</label>
@@ -3971,20 +3945,6 @@
         <div class="form-group">
           <label class="form-label" for="editRoomName">Nombre de la asignatura o grupo *</label>
           <input type="text" id="editRoomName" class="form-input" maxlength="80" required>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Datos solicitados a los estudiantes:</label>
-          <div class="form-checkbox-group">
-            <label class="checkbox-label">
-              <input type="checkbox" id="editRequireCedula">
-              <span>Solicitar número de cédula o documento de identidad</span>
-            </label>
-            <label class="checkbox-label">
-              <input type="checkbox" id="editRequireEmail">
-              <span>Solicitar correo o usuario institucional</span>
-            </label>
-          </div>
         </div>
 
         <div class="form-row-2col">
@@ -5192,8 +5152,6 @@ function doPost(e) {
       if (room.code !== 'OCTA-DEMO' && room.pinHash) {
         const cfgPayload = {
           n: room.name,
-          c: room.requireCedula ? 1 : 0,
-          e: room.requireEmail ? 1 : 0,
           h: room.pinHash
         };
         params.set('cfg', encodeBase64Url(cfgPayload));
@@ -5227,7 +5185,7 @@ function doPost(e) {
 
     let currentRoom = { ...DEMO_ROOM };
     let currentRole = "student";
-    let currentStudent = { nick: "", cedula: "", email: "" };
+    let currentStudent = { nick: "" };
     let hasEnteredRoom = false;
     let lastCreatedRoomPlainPin = "";
     let previousActiveRoom = null;
@@ -5571,12 +5529,13 @@ function doPost(e) {
       const savedStudent = sessionStorage.getItem(`student_${roomCode}`);
       if (savedStudent) {
         try {
-          currentStudent = JSON.parse(savedStudent);
+          const parsed = JSON.parse(savedStudent);
+          currentStudent = { nick: normalizeStudentName(parsed?.nick || '') };
         } catch (e) {
-          currentStudent = { nick: "", cedula: "", email: "" };
+          currentStudent = { nick: "" };
         }
       } else {
-        currentStudent = { nick: "", cedula: "", email: "" };
+        currentStudent = { nick: "" };
       }
 
       selectedMechanics = [];
@@ -6202,12 +6161,6 @@ function doPost(e) {
       if (onbBadge) onbBadge.textContent = `Sala: ${currentRoom.code}`;
       if (onbTitle) onbTitle.textContent = currentRoom.name || 'Te damos la bienvenida al sondeo';
 
-      const showCed = Boolean(currentRoom.requireCedula);
-      const showMail = Boolean(currentRoom.requireEmail);
-      document.getElementById('thCedula').style.display = showCed ? '' : 'none';
-      document.getElementById('thEmail').style.display = showMail ? '' : 'none';
-      document.getElementById('groupStudentCedula').style.display = showCed ? 'block' : 'none';
-      document.getElementById('groupStudentEmail').style.display = showMail ? 'block' : 'none';
       updateRoleNavVisibility();
     }
 
@@ -6265,8 +6218,6 @@ function doPost(e) {
       document.getElementById('newRoomPin').type = 'password';
       document.getElementById('confirmRoomPin').type = 'password';
       document.getElementById('createPinMatchMsg').textContent = '';
-      document.getElementById('checkRequireCedula').checked = false;
-      document.getElementById('checkRequireEmail').checked = false;
       document.getElementById('customWebhookUrl').value = '';
       toggleStorageCustomField();
       openModal('modalCreateRoom');
@@ -6283,8 +6234,8 @@ function doPost(e) {
       const rawName = document.getElementById('newRoomName').value;
       const pin = document.getElementById('newRoomPin').value.trim();
       const confirmPin = document.getElementById('confirmRoomPin').value.trim();
-      const reqCed = document.getElementById('checkRequireCedula').checked;
-      const reqMail = document.getElementById('checkRequireEmail').checked;
+      const reqCed = false;
+      const reqMail = false;
       const storage = 'custom_sheet';
       const webhook = document.getElementById('customWebhookUrl').value.trim();
       const nameErrEl = document.getElementById('createRoomNameError');
@@ -6425,8 +6376,6 @@ function doPost(e) {
       }
       document.getElementById('settingsRoomCodeLabel').textContent = currentRoom.code;
       document.getElementById('editRoomName').value = currentRoom.name || '';
-      document.getElementById('editRequireCedula').checked = Boolean(currentRoom.requireCedula);
-      document.getElementById('editRequireEmail').checked = Boolean(currentRoom.requireEmail);
       document.getElementById('editNewPin').value = '';
       document.getElementById('editConfirmPin').value = '';
       document.getElementById('editPinMatchMsg').textContent = '';
@@ -6455,8 +6404,8 @@ function doPost(e) {
         document.getElementById('editRoomName').focus();
         return;
       }
-      const reqCed = document.getElementById('editRequireCedula').checked;
-      const reqMail = document.getElementById('editRequireEmail').checked;
+      const reqCed = false;
+      const reqMail = false;
       const newPin = document.getElementById('editNewPin').value.trim();
       const confPin = document.getElementById('editConfirmPin').value.trim();
       const webhook = document.getElementById('editWebhookUrl').value.trim();
@@ -6825,11 +6774,6 @@ function doPost(e) {
       if (onbTitle) onbTitle.textContent = currentRoom.name || 'Te damos la bienvenida al sondeo';
 
       document.getElementById('inputStudentNick').value = currentStudent.nick || '';
-      document.getElementById('inputStudentCedula').value = currentStudent.cedula || '';
-      document.getElementById('inputStudentEmail').value = currentStudent.email || '';
-
-      document.getElementById('groupStudentCedula').style.display = currentRoom.requireCedula ? 'block' : 'none';
-      document.getElementById('groupStudentEmail').style.display = currentRoom.requireEmail ? 'block' : 'none';
 
       openModal('modalStudentOnboarding');
     }
@@ -6837,34 +6781,22 @@ function doPost(e) {
     function saveStudentOnboarding(e) {
       e.preventDefault();
       const rawNick = document.getElementById('inputStudentNick').value;
-      const rawCedula = document.getElementById('inputStudentCedula').value;
-      const rawEmail = document.getElementById('inputStudentEmail').value;
 
-      if (hasUnsafeMarkupChars(rawNick) || hasUnsafeMarkupChars(rawCedula) || hasUnsafeMarkupChars(rawEmail)) {
-        alert('Por seguridad, no se permiten etiquetas HTML ni caracteres de código (<, >) en los datos del estudiante.');
+      if (hasUnsafeMarkupChars(rawNick)) {
+        alert('Por seguridad, no se permiten etiquetas HTML ni caracteres de código (<, >) en tu nombre o apodo.');
         document.getElementById('inputStudentNick').focus();
         return;
       }
 
       const nick = normalizeStudentName(rawNick);
-      const cedula = normalizeSafeTextField(rawCedula, MAX_CEDULA_LENGTH);
-      const email = normalizeSafeTextField(rawEmail, MAX_EMAIL_LENGTH);
 
       if (!nick) {
         alert('Por favor ingresa un nombre o apodo válido (máximo 45 caracteres).');
         document.getElementById('inputStudentNick').focus();
         return;
       }
-      if (currentRoom.requireCedula && !cedula) {
-        alert('Por favor ingresa tu número de cédula o documento requerido para esta asignatura.');
-        return;
-      }
-      if (currentRoom.requireEmail && !email) {
-        alert('Por favor ingresa tu correo institucional requerido para esta asignatura.');
-        return;
-      }
 
-      currentStudent = { nick, cedula, email };
+      currentStudent = { nick };
       sessionStorage.setItem(`student_${currentRoom.code}`, JSON.stringify(currentStudent));
       updateStudentHeader();
       closeModal('modalStudentOnboarding');
@@ -7113,8 +7045,8 @@ function doPost(e) {
         roomId: currentRoom.code,
         timestamp: new Date().toISOString(),
         studentName: normalizeStudentName(currentStudent.nick) || 'Estudiante anónimo',
-        cedula: normalizeSafeTextField(currentStudent.cedula || 'N/A', MAX_CEDULA_LENGTH) || 'N/A',
-        email: normalizeSafeTextField(currentStudent.email || 'N/A', MAX_EMAIL_LENGTH) || 'N/A',
+        cedula: 'N/A',
+        email: 'N/A',
         selectedMechanics: selectedMechanics.map(m => ({ id: m.id, name: m.name, cd: m.cd })),
         priority1: priorityP1 ? { id: priorityP1.id, name: priorityP1.name, cd: priorityP1.cd } : null,
         priority2: priorityP2 ? { id: priorityP2.id, name: priorityP2.name, cd: priorityP2.cd } : null,
@@ -7907,17 +7839,13 @@ function doPost(e) {
 
       const filtered = roomSubmissions.filter(s => {
         return (s.studentName || '').toLowerCase().includes(searchTerm) ||
-               (s.cedula || '').toLowerCase().includes(searchTerm) ||
-               (s.email || '').toLowerCase().includes(searchTerm);
+               (s.priority1?.name || '').toLowerCase().includes(searchTerm);
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-dim); padding: 1.5rem;">No hay registros que coincidan.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-dim); padding: 1.5rem;">No hay registros que coincidan.</td></tr>`;
         return;
       }
-
-      const showCed = Boolean(currentRoom.requireCedula);
-      const showMail = Boolean(currentRoom.requireEmail);
 
       filtered.forEach(sub => {
         const tr = document.createElement('tr');
@@ -7927,8 +7855,6 @@ function doPost(e) {
         tr.innerHTML = `
           <td>${new Date(sub.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
           <td><strong>${escapeHtml(sub.studentName)}</strong></td>
-          ${showCed ? `<td>${escapeHtml(sub.cedula)}</td>` : '<td style="display:none"></td>'}
-          ${showMail ? `<td>${escapeHtml(sub.email)}</td>` : '<td style="display:none"></td>'}
           <td><span style="color: var(--gold); font-weight: 600;">🥇 ${escapeHtml(p1Name)}</span></td>
           <td style="font-size: 0.8rem; color: var(--text-muted);">${escapeHtml(p2p3)}</td>
           <td><span style="color: var(--white-hat);">${sub.pctWhite}%</span> / <span style="color: var(--black-hat);">${sub.pctBlack}%</span></td>
@@ -8248,11 +8174,7 @@ function doPost(e) {
       doc.text(`Estudiante: ${sub.studentName}  |  Asignatura: ${currentRoom.name} (${currentRoom.code})`, 15, 20.5);
 
       doc.setTextColor(203, 213, 225);
-      const extraId = [
-        sub.cedula && sub.cedula !== 'N/A' ? `Doc: ${sub.cedula}` : '',
-        sub.email && sub.email !== 'N/A' ? `Correo: ${sub.email}` : ''
-      ].filter(Boolean).join('  |  ');
-      doc.text(`Fecha: ${new Date(sub.timestamp || Date.now()).toLocaleDateString()}${extraId ? '  |  ' + extraId : ''}`, 15, 26.8);
+      doc.text(`Fecha de generación: ${new Date(sub.timestamp || Date.now()).toLocaleDateString()}`, 15, 26.8);
 
       // 1. Red Octagonal (izquierda) y Ejes de Equilibrio (derecha)
       doc.setFont('Helvetica', 'bold');
@@ -8460,7 +8382,7 @@ function doPost(e) {
       XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen del grupo");
 
       const detailHeaders = [
-        "ID respuesta", "Fecha y hora", "Nombre o apodo", "Cédula o documento", "Correo institucional",
+        "ID respuesta", "Fecha y hora", "Nombre o apodo",
         "Prioridad 1 (regla de oro)", "Prioridad 2", "Prioridad 3",
         "Regla elegida 1", "Regla elegida 2", "Regla elegida 3", "Regla elegida 4", "Regla elegida 5", "Regla elegida 6",
         "CD1", "CD2", "CD3", "CD4", "CD5", "CD6", "CD7", "CD8",
@@ -8474,8 +8396,6 @@ function doPost(e) {
           sanitizeSpreadsheetFormula(s.id),
           sanitizeSpreadsheetFormula(s.timestamp),
           sanitizeSpreadsheetFormula(s.studentName),
-          sanitizeSpreadsheetFormula(s.cedula || 'N/A'),
-          sanitizeSpreadsheetFormula(s.email || 'N/A'),
           sanitizeSpreadsheetFormula(s.priority1 ? s.priority1.name : ''),
           sanitizeSpreadsheetFormula(s.priority2 ? s.priority2.name : ''),
           sanitizeSpreadsheetFormula(s.priority3 ? s.priority3.name : ''),
@@ -8610,7 +8530,7 @@ function doPost(e) {
       }
 
       const headers = [
-        "id_respuesta", "fecha_hora", "codigo_sala", "estudiante", "cedula", "correo",
+        "id_respuesta", "fecha_hora", "codigo_sala", "estudiante",
         "prioridad_1", "prioridad_2", "prioridad_3",
         "regla_1", "regla_2", "regla_3", "regla_4", "regla_5", "regla_6",
         "CD1", "CD2", "CD3", "CD4", "CD5", "CD6", "CD7", "CD8",
@@ -8627,8 +8547,6 @@ function doPost(e) {
           csvEscape(s.timestamp),
           csvEscape(s.roomId),
           csvEscape(s.studentName),
-          csvEscape(s.cedula || 'N/A'),
-          csvEscape(s.email || 'N/A'),
           csvEscape(s.priority1 ? s.priority1.name : ''),
           csvEscape(s.priority2 ? s.priority2.name : ''),
           csvEscape(s.priority3 ? s.priority3.name : ''),
@@ -8843,8 +8761,8 @@ function doPost(e) {
           roomId: 'OCTA-DEMO',
           timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
           studentName: "Santiago R.",
-          cedula: "1144123001",
-          email: "santiago.r@uao.edu.co",
+          cedula: "N/A",
+          email: "N/A",
           selectedMechanics: [MECHANICS_DB[0], MECHANICS_DB[6], MECHANICS_DB[8], MECHANICS_DB[12], MECHANICS_DB[13], MECHANICS_DB[18]],
           priority1: MECHANICS_DB[6],
           priority2: MECHANICS_DB[8],
@@ -8861,8 +8779,8 @@ function doPost(e) {
           roomId: 'OCTA-DEMO',
           timestamp: new Date(Date.now() - 3600000 * 1.5).toISOString(),
           studentName: "Valentina M.",
-          cedula: "1144123002",
-          email: "valentina.m@uao.edu.co",
+          cedula: "N/A",
+          email: "N/A",
           selectedMechanics: [MECHANICS_DB[3], MECHANICS_DB[4], MECHANICS_DB[9], MECHANICS_DB[11], MECHANICS_DB[21], MECHANICS_DB[23]],
           priority1: MECHANICS_DB[3],
           priority2: MECHANICS_DB[23],
@@ -8879,8 +8797,8 @@ function doPost(e) {
           roomId: 'OCTA-DEMO',
           timestamp: new Date(Date.now() - 3600000 * 0.8).toISOString(),
           studentName: "Mateo G.",
-          cedula: "1144123003",
-          email: "mateo.g@uao.edu.co",
+          cedula: "N/A",
+          email: "N/A",
           selectedMechanics: [MECHANICS_DB[6], MECHANICS_DB[12], MECHANICS_DB[14], MECHANICS_DB[18], MECHANICS_DB[19], MECHANICS_DB[23]],
           priority1: MECHANICS_DB[18],
           priority2: MECHANICS_DB[6],

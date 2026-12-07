@@ -1,7 +1,7 @@
 # ⬡ Octalysis Students
 > **Plataforma web de sondeo motivacional y cocreación de acuerdos de clase basada en el modelo Octalysis.**
 
-![Versión](https://img.shields.io/badge/versión-2.4.1-cyan.svg)
+![Versión](https://img.shields.io/badge/versión-2.4.2-cyan.svg)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-purple.svg)
 ![Despliegue](https://img.shields.io/badge/GitHub%20Pages-listo-emerald.svg)
 
@@ -25,8 +25,9 @@ Permite explorar qué impulsos psicológicos y reglas de funcionamiento motivan 
 5. **Catálogo secuencial limpio sin redundancias (`v2.3.3`):** eliminación de las 48 píldoras repetitivas de sombrero y motivación en las 24 tarjetas del acordeón final; la clasificación teórica se muestra en la cabecera del Core Drive y las tarjetas individuales destacan con protagonismo absoluto las medallas de votación del alumno (`🥇`, `🥈`, `🥉`, `✓`).
 6. **Claridad pedagógica en mecánicas de aula (`v2.3.4`):** incorporación de ejemplos cotidianos y aplicados en la descripción de las tarjetas (como los comodines con fecha de caducidad: prórroga de 48 horas sin penalización, reintento de actividad o descarte de la nota más baja), garantizando comprensión inmediata y sin ambigüedades en el aula.
 
-### 🔒 Seguridad y sanitización de datos (`v2.4.1`)
-- **Límites de longitud y rechazo de código en entradas:** el nombre del estudiante (`maxlength="45"` + `normalizeStudentName()`), cédula (`30`), correo (`100`) y nombre de sala (`80`) rechazan etiquetas HTML o caracteres de código (`<`, `>`, `javascript:`, manejadores `on*=`) antes de guardar o enviar.
+### 🔒 Seguridad, privacidad mínima y sanitización de datos (`v2.4.1` – `v2.4.2`)
+- **Participación con solo nombre o apodo (`v2.4.2`):** se retiró la solicitud de número de documento/cédula y correo institucional para publicar la plataforma sin recolección de datos personales sensibles ni sesgos regionales.
+- **Límites de longitud y rechazo de código en entradas:** el nombre del estudiante (`maxlength="45"` + `normalizeStudentName()`) y el nombre de sala (`80`) rechazan etiquetas HTML o caracteres de código (`<`, `>`, `javascript:`, manejadores `on*=`) antes de guardar o enviar.
 - **Protección contra XSS y parámetros URL manipulados:** `escapeHtml()` escapa `& < > " '` en toda la interfaz; `&wh=` exige el formato de ID de Apps Script (`^[A-Za-z0-9_-]{20,160}$`) y `&whu=` solo acepta URLs válidas de `https://script.google.com/.../exec`.
 - **Validación estricta de JSON y *Formula Injection*:** `isValidSubmissionPayload()` y `sanitizeIncomingSubmission()` validan rangos (`0–100`) y estructuras en envíos y lecturas; tanto [`Code.gs`](google-apps-script/Code.gs) (`sanitizeSheetCell_`) como las exportaciones Excel (`.xlsx`) y CSV (`sanitizeSpreadsheetFormula`) neutralizan fórmulas iniciales (`=`, `+`, `-`, `@`).
 
@@ -61,7 +62,7 @@ Permite explorar qué impulsos psicológicos y reglas de funcionamiento motivan 
 ### 👨‍🏫 Para el docente (panel en vivo y exportaciones)
 - **Creación de salas en segundos con confirmación de PIN:** código alfanumérico único (ej. `OCTA-798`), validación de doble escritura del PIN (4 a 6 caracteres), generación de enlace firmado (`&cfg=`) y **código QR proyectable**.
 - **Seguridad criptográfica del PIN:** el PIN nunca viaja en texto plano; se deriva mediante `SHA-256` (`hashRoomPin`) y funciona en cualquier navegador o dispositivo sin caer en claves predeterminadas (la clave `1234` aplica únicamente a la sala demostrativa `OCTA-DEMO`).
-- **Configuración de datos institucionales:** casillas opcionales para solicitar **número de cédula o documento de identidad** y **correo o usuario institucional** (ej. `@uao.edu.co`).
+- **Privacidad por diseño:** los estudiantes ingresan únicamente con su nombre o apodo (sin pedir documento de identidad ni correo institucional).
 - **Panel analítico colectivo en tiempo real:**
   - Red Octalysis colectiva del curso (`CD1` a `CD8`) con geometría oficial.
   - Cuadrante 2D de dispersión motivacional del grupo.
