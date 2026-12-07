@@ -1,6 +1,6 @@
 /**
  * ============================================================================
- * OCTALYSIS STUDENTS — BACKEND MULTI-SALA EN GOOGLE APPS SCRIPT (v2.3.0)
+ * OCTALYSIS STUDENTS — BACKEND MULTI-SALA EN GOOGLE APPS SCRIPT (v2.4.1)
  * ============================================================================
  * Este script convierte cualquier hoja de cálculo de Google (Google Sheet) en
  * un servidor gratuito y sin caducidad para Octalysis Students.
@@ -34,6 +34,30 @@ function normalizeText_(str) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ');
+}
+
+function sanitizeTextField_(val, maxLen) {
+  var limit = maxLen || 100;
+  return String(val === undefined || val === null ? '' : val)
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, limit);
+}
+
+function sanitizeSheetCell_(val, maxLen) {
+  var clean = sanitizeTextField_(val, maxLen || 250);
+  if (/^[\s]*[=+\-@]/.test(clean)) {
+    return "'" + clean;
+  }
+  return clean;
+}
+
+function clampNumber_(val, minVal, maxVal, fallback) {
+  var num = Number(val);
+  if (!isFinite(num)) return fallback;
+  return Math.min(maxVal, Math.max(minVal, Math.round(num * 10) / 10));
 }
 
 /**
@@ -138,7 +162,7 @@ function doGet(e) {
       return jsonResponse_({
         ok: true,
         service: 'Octalysis Students Backend',
-        version: '2.3.0'
+        version: '2.4.1'
       });
     }
 
@@ -271,10 +295,14 @@ function doPost(e) {
     // 1. CREAR O ACTUALIZAR CONFIGURACIÓN DE SALA
     if (action === 'saveRoom') {
       const room = body.room || {};
-      const code = String(room.code || '').trim().toUpperCase();
+      const code = sanitizeTextField_(room.code || '', 24).toUpperCase();
       if (!code) {
         return jsonResponse_({ ok: false, error: 'Código de sala inválido.' });
       }
+      const safeRoomName = (code === 'OCTA-INDEX')
+        ? String(room.name || '')
+        : sanitizeSheetCell_(room.name || '', 80);
+      const safePinHash = sanitizeTextField_(room.pinHash || '', 64);
 
       const rows = roomsSheet.getDataRange().getValues();
       let foundRowIdx = -1;
@@ -307,8 +335,8 @@ function doPost(e) {
           return jsonResponse_({ ok: false, error: 'No autorizado para modificar esta sala.' });
         }
         roomsSheet.getRange(foundRowIdx, 2, 1, 6).setValues([[
-          String(room.name || ''),
-          String(room.pinHash || existingHash),
+          safeRoomName,
+          safePinHash || existingHash,
           Boolean(room.requireCedula),
           Boolean(room.requireEmail),
           String(room.createdAt || nowIso),
@@ -317,8 +345,8 @@ function doPost(e) {
       } else {
         roomsSheet.appendRow([
           code,
-          String(room.name || ''),
-          String(room.pinHash || ''),
+          safeRoomName,
+          safePinHash,
           Boolean(room.requireCedula),
           Boolean(room.requireEmail),
           String(room.createdAt || nowIso),
@@ -370,56 +398,110 @@ function doPost(e) {
 
     // 3. REGISTRAR RESPUESTA DE ESTUDIANTE (submitSurvey o payload directo)
     const sub = body.submission || body;
-    const roomId = String(sub.roomId || '').trim().toUpperCase();
+    const roomId = sanitizeTextField_(sub.roomId || '', 24).toUpperCase();
     if (!roomId) {
       return jsonResponse_({ ok: false, error: 'Falta roomId en la respuesta.' });
     }
 
+    const cleanStudentName = sanitizeTextField_(sub.studentName || 'Estudiante', 45) || 'Estudiante';
+    const cleanCedula = sanitizeTextField_(sub.cedula || 'N/A', 30) || 'N/A';
+    const cleanEmail = sanitizeTextField_(sub.email || 'N/A', 100) || 'N/A';
+    const cleanArchetype = sanitizeTextField_(sub.archetype || '', 100);
+    const cleanId = sanitizeTextField_(sub.id || ('sub_' + new Date().getTime()), 64);
+    const cleanTimestamp = sanitizeTextField_(sub.timestamp || nowIso, 64);
+    const cleanP1Name = sub.priority1 ? sanitizeTextField_(sub.priority1.name || '', 120) : '';
+    const cleanP2Name = sub.priority2 ? sanitizeTextField_(sub.priority2.name || '', 120) : '';
+    const cleanP3Name = sub.priority3 ? sanitizeTextField_(sub.priority3.name || '', 120) : '';
+
     const cd = sub.cdTotals || {};
-    const mechNames = Array.isArray(sub.selectedMechanics)
-      ? sub.selectedMechanics.map(function(m) { return m.name || m; }).join(' | ')
-      : '';
+    const safeCdTotals = {
+      1: clampNumber_(cd[1], 0, 100, 0),
+      2: clampNumber_(cd[2], 0, 100, 0),
+      3: clampNumber_(cd[3], 0, 100, 0),
+      4: clampNumber_(cd[4], 0, 100, 0),
+      5: clampNumber_(cd[5], 0, 100, 0),
+      6: clampNumber_(cd[6], 0, 100, 0),
+      7: clampNumber_(cd[7], 0, 100, 0),
+      8: clampNumber_(cd[8], 0, 100, 0)
+    };
+    const safePctWhite = clampNumber_(sub.pctWhite, 0, 100, 50);
+    const safePctBlack = clampNumber_(sub.pctBlack, 0, 100, 50);
+    const safePctInt = clampNumber_(sub.pctIntrinsic, 0, 100, 50);
+    const safePctExt = clampNumber_(sub.pctExtrinsic, 0, 100, 50);
+
+    const safeMechs = Array.isArray(sub.selectedMechanics)
+      ? sub.selectedMechanics.slice(0, 6).map(function(m) {
+          if (m && typeof m === 'object') {
+            return {
+              id: Number(m.id) || 0,
+              name: sanitizeTextField_(m.name || '', 120),
+              cd: clampNumber_(m.cd, 1, 8, 1)
+            };
+          }
+          return { id: 0, name: sanitizeTextField_(m, 120), cd: 1 };
+        })
+      : [];
+    const mechNames = safeMechs.map(function(m) { return m.name; }).join(' | ');
+
+    const safePayload = {
+      id: cleanId,
+      roomId: roomId,
+      timestamp: cleanTimestamp,
+      studentName: cleanStudentName,
+      cedula: cleanCedula,
+      email: cleanEmail,
+      selectedMechanics: safeMechs,
+      priority1: sub.priority1 ? { id: Number(sub.priority1.id) || 0, name: cleanP1Name, cd: clampNumber_(sub.priority1.cd, 1, 8, 1) } : null,
+      priority2: sub.priority2 ? { id: Number(sub.priority2.id) || 0, name: cleanP2Name, cd: clampNumber_(sub.priority2.cd, 1, 8, 1) } : null,
+      priority3: sub.priority3 ? { id: Number(sub.priority3.id) || 0, name: cleanP3Name, cd: clampNumber_(sub.priority3.cd, 1, 8, 1) } : null,
+      cdTotals: safeCdTotals,
+      pctWhite: safePctWhite,
+      pctBlack: safePctBlack,
+      pctIntrinsic: safePctInt,
+      pctExtrinsic: safePctExt,
+      archetype: cleanArchetype
+    };
 
     const rowValues = [
-      String(sub.id || ('sub_' + new Date().getTime())),
-      String(sub.timestamp || nowIso),
-      roomId,
-      String(sub.studentName || 'Estudiante'),
-      String(sub.cedula || 'N/A'),
-      String(sub.email || 'N/A'),
-      sub.priority1 ? String(sub.priority1.name || '') : '',
-      sub.priority2 ? String(sub.priority2.name || '') : '',
-      sub.priority3 ? String(sub.priority3.name || '') : '',
-      mechNames,
-      Number(cd[1]) || 0,
-      Number(cd[2]) || 0,
-      Number(cd[3]) || 0,
-      Number(cd[4]) || 0,
-      Number(cd[5]) || 0,
-      Number(cd[6]) || 0,
-      Number(cd[7]) || 0,
-      Number(cd[8]) || 0,
-      Number(sub.pctWhite) || 50,
-      Number(sub.pctBlack) || 50,
-      Number(sub.pctIntrinsic) || 50,
-      Number(sub.pctExtrinsic) || 50,
-      String(sub.archetype || ''),
-      JSON.stringify(sub)
+      sanitizeSheetCell_(cleanId, 64),
+      sanitizeSheetCell_(cleanTimestamp, 64),
+      sanitizeSheetCell_(roomId, 24),
+      sanitizeSheetCell_(cleanStudentName, 45),
+      sanitizeSheetCell_(cleanCedula, 30),
+      sanitizeSheetCell_(cleanEmail, 100),
+      sanitizeSheetCell_(cleanP1Name, 120),
+      sanitizeSheetCell_(cleanP2Name, 120),
+      sanitizeSheetCell_(cleanP3Name, 120),
+      sanitizeSheetCell_(mechNames, 800),
+      safeCdTotals[1],
+      safeCdTotals[2],
+      safeCdTotals[3],
+      safeCdTotals[4],
+      safeCdTotals[5],
+      safeCdTotals[6],
+      safeCdTotals[7],
+      safeCdTotals[8],
+      safePctWhite,
+      safePctBlack,
+      safePctInt,
+      safePctExt,
+      sanitizeSheetCell_(cleanArchetype, 100),
+      JSON.stringify(safePayload)
     ];
 
     // Desduplicar si el mismo estudiante (por sessionToken o cédula o nombre exacto en la misma sala) reenvía
     const subRows = subsSheet.getDataRange().getValues();
     let existingSubRow = -1;
-    const subKey = (sub.cedula && sub.cedula !== 'N/A')
-      ? ('ced:' + String(sub.cedula).trim().toLowerCase())
-      : ('nick:' + String(sub.studentName || '').trim().toLowerCase());
+    const subKey = (cleanCedula && cleanCedula !== 'N/A')
+      ? ('ced:' + cleanCedula.toLowerCase())
+      : ('nick:' + cleanStudentName.toLowerCase());
 
     for (let k = 1; k < subRows.length; k++) {
       if (String(subRows[k][2]).trim().toUpperCase() === roomId) {
         const rowCed = String(subRows[k][4] || '').trim().toLowerCase();
         const rowNick = String(subRows[k][3] || '').trim().toLowerCase();
         const rowKey = (rowCed && rowCed !== 'n/a') ? ('ced:' + rowCed) : ('nick:' + rowNick);
-        if (String(subRows[k][0]) === String(sub.id) || (subKey && rowKey === subKey)) {
+        if (String(subRows[k][0]) === cleanId || (subKey && rowKey === subKey)) {
           existingSubRow = k + 1;
           break;
         }

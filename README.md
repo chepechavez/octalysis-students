@@ -1,7 +1,7 @@
 # ⬡ Octalysis Students
 > **Plataforma web de sondeo motivacional y cocreación de acuerdos de clase basada en el modelo Octalysis.**
 
-![Versión](https://img.shields.io/badge/versión-2.4.0-cyan.svg)
+![Versión](https://img.shields.io/badge/versión-2.4.1-cyan.svg)
 ![Licencia](https://img.shields.io/badge/licencia-MIT-purple.svg)
 ![Despliegue](https://img.shields.io/badge/GitHub%20Pages-listo-emerald.svg)
 
@@ -24,6 +24,11 @@ Permite explorar qué impulsos psicológicos y reglas de funcionamiento motivan 
 4. **Banner de salvavidas en bienvenida:** si alguien sale por descuido al menú principal, una barra superior le permite regresar de inmediato a su sala abierta con todas sus selecciones preservadas.
 5. **Catálogo secuencial limpio sin redundancias (`v2.3.3`):** eliminación de las 48 píldoras repetitivas de sombrero y motivación en las 24 tarjetas del acordeón final; la clasificación teórica se muestra en la cabecera del Core Drive y las tarjetas individuales destacan con protagonismo absoluto las medallas de votación del alumno (`🥇`, `🥈`, `🥉`, `✓`).
 6. **Claridad pedagógica en mecánicas de aula (`v2.3.4`):** incorporación de ejemplos cotidianos y aplicados en la descripción de las tarjetas (como los comodines con fecha de caducidad: prórroga de 48 horas sin penalización, reintento de actividad o descarte de la nota más baja), garantizando comprensión inmediata y sin ambigüedades en el aula.
+
+### 🔒 Seguridad y sanitización de datos (`v2.4.1`)
+- **Límites de longitud y rechazo de código en entradas:** el nombre del estudiante (`maxlength="45"` + `normalizeStudentName()`), cédula (`30`), correo (`100`) y nombre de sala (`80`) rechazan etiquetas HTML o caracteres de código (`<`, `>`, `javascript:`, manejadores `on*=`) antes de guardar o enviar.
+- **Protección contra XSS y parámetros URL manipulados:** `escapeHtml()` escapa `& < > " '` en toda la interfaz; `&wh=` exige el formato de ID de Apps Script (`^[A-Za-z0-9_-]{20,160}$`) y `&whu=` solo acepta URLs válidas de `https://script.google.com/.../exec`.
+- **Validación estricta de JSON y *Formula Injection*:** `isValidSubmissionPayload()` y `sanitizeIncomingSubmission()` validan rangos (`0–100`) y estructuras en envíos y lecturas; tanto [`Code.gs`](google-apps-script/Code.gs) (`sanitizeSheetCell_`) como las exportaciones Excel (`.xlsx`) y CSV (`sanitizeSpreadsheetFormula`) neutralizan fórmulas iniciales (`=`, `+`, `-`, `@`).
 
 ### 🎨 Rediseño visual del flujo de bienvenida, prueba inmediata y privacidad (`v2.3.1` – `v2.4.0`)
 1. **Selección inicial de perfil estilizada:** tarjetas interactivas de alto impacto visual para elegir entre **🎒 Soy estudiante** y **👨‍🏫 Soy profesor**, con micro-interacciones hover, íconos luminosos y viñetas pedagógicas de características clave.

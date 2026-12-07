@@ -3856,17 +3856,17 @@
       <form onsubmit="saveStudentOnboarding(event)">
         <div class="form-group">
           <label class="form-label" for="inputStudentNick">Nombre o apodo *</label>
-          <input type="text" id="inputStudentNick" class="form-input" placeholder="Ej. Camila M." required>
+          <input type="text" id="inputStudentNick" class="form-input" maxlength="45" placeholder="Ej. Camila M. (máx. 45 caracteres)" required>
         </div>
 
         <div class="form-group" id="groupStudentCedula" style="display: none;">
           <label class="form-label" for="inputStudentCedula">Número de cédula o documento de identidad *</label>
-          <input type="text" id="inputStudentCedula" class="form-input" placeholder="Ej. 1144123456">
+          <input type="text" id="inputStudentCedula" class="form-input" maxlength="30" placeholder="Ej. 1144123456">
         </div>
 
         <div class="form-group" id="groupStudentEmail" style="display: none;">
           <label class="form-label" for="inputStudentEmail">Correo o usuario institucional *</label>
-          <input type="email" id="inputStudentEmail" class="form-input" placeholder="Ej. camila.moreno@uao.edu.co">
+          <input type="email" id="inputStudentEmail" class="form-input" maxlength="100" placeholder="Ej. camila.moreno@uao.edu.co">
         </div>
 
         <button type="submit" class="form-submit-btn">Ingresar al catálogo →</button>
@@ -3894,7 +3894,7 @@
       <form onsubmit="handleCreateRoomSubmit(event)">
         <div class="form-group">
           <label class="form-label" for="newRoomName">Nombre único de la sala (asignatura y grupo) *</label>
-          <input type="text" id="newRoomName" class="form-input" placeholder="Ej. Narrativa digital G1 - 2026" required oninput="clearCreateRoomNameError()">
+          <input type="text" id="newRoomName" class="form-input" maxlength="80" placeholder="Ej. Narrativa digital G1 - 2026" required oninput="clearCreateRoomNameError()">
           <div id="createRoomNameError" style="color: var(--black-hat); font-size: 0.79rem; font-weight: 600; margin-top: 0.35rem; display: none;"></div>
         </div>
 
@@ -3970,7 +3970,7 @@
       <form onsubmit="handleSaveRoomSettings(event)">
         <div class="form-group">
           <label class="form-label" for="editRoomName">Nombre de la asignatura o grupo *</label>
-          <input type="text" id="editRoomName" class="form-input" required>
+          <input type="text" id="editRoomName" class="form-input" maxlength="80" required>
         </div>
 
         <div class="form-group">
@@ -4275,7 +4275,7 @@
   <!-- SCRIPT CON EL CÓDIGO FUENTE EXACTO PARA COPIADO CON 1 CLIC (OFFLINE Y SEGURO) -->
   <script type="text/plain" id="tplAppsScriptCode">/**
  * ============================================================================
- * OCTALYSIS STUDENTS — BACKEND MULTI-SALA EN GOOGLE APPS SCRIPT (v2.3.0)
+ * OCTALYSIS STUDENTS — BACKEND MULTI-SALA EN GOOGLE APPS SCRIPT (v2.4.1)
  * ============================================================================
  * Este script convierte cualquier hoja de cálculo de Google (Google Sheet) en
  * un servidor gratuito y sin caducidad para Octalysis Students.
@@ -4309,6 +4309,30 @@ function normalizeText_(str) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ');
+}
+
+function sanitizeTextField_(val, maxLen) {
+  var limit = maxLen || 100;
+  return String(val === undefined || val === null ? '' : val)
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+    .slice(0, limit);
+}
+
+function sanitizeSheetCell_(val, maxLen) {
+  var clean = sanitizeTextField_(val, maxLen || 250);
+  if (/^[\s]*[=+\-@]/.test(clean)) {
+    return "'" + clean;
+  }
+  return clean;
+}
+
+function clampNumber_(val, minVal, maxVal, fallback) {
+  var num = Number(val);
+  if (!isFinite(num)) return fallback;
+  return Math.min(maxVal, Math.max(minVal, Math.round(num * 10) / 10));
 }
 
 /**
@@ -4413,7 +4437,7 @@ function doGet(e) {
       return jsonResponse_({
         ok: true,
         service: 'Octalysis Students Backend',
-        version: '2.3.0'
+        version: '2.4.1'
       });
     }
 
@@ -4546,10 +4570,14 @@ function doPost(e) {
     // 1. CREAR O ACTUALIZAR CONFIGURACIÓN DE SALA
     if (action === 'saveRoom') {
       const room = body.room || {};
-      const code = String(room.code || '').trim().toUpperCase();
+      const code = sanitizeTextField_(room.code || '', 24).toUpperCase();
       if (!code) {
         return jsonResponse_({ ok: false, error: 'Código de sala inválido.' });
       }
+      const safeRoomName = (code === 'OCTA-INDEX')
+        ? String(room.name || '')
+        : sanitizeSheetCell_(room.name || '', 80);
+      const safePinHash = sanitizeTextField_(room.pinHash || '', 64);
 
       const rows = roomsSheet.getDataRange().getValues();
       let foundRowIdx = -1;
@@ -4582,8 +4610,8 @@ function doPost(e) {
           return jsonResponse_({ ok: false, error: 'No autorizado para modificar esta sala.' });
         }
         roomsSheet.getRange(foundRowIdx, 2, 1, 6).setValues([[
-          String(room.name || ''),
-          String(room.pinHash || existingHash),
+          safeRoomName,
+          safePinHash || existingHash,
           Boolean(room.requireCedula),
           Boolean(room.requireEmail),
           String(room.createdAt || nowIso),
@@ -4592,8 +4620,8 @@ function doPost(e) {
       } else {
         roomsSheet.appendRow([
           code,
-          String(room.name || ''),
-          String(room.pinHash || ''),
+          safeRoomName,
+          safePinHash,
           Boolean(room.requireCedula),
           Boolean(room.requireEmail),
           String(room.createdAt || nowIso),
@@ -4645,56 +4673,110 @@ function doPost(e) {
 
     // 3. REGISTRAR RESPUESTA DE ESTUDIANTE (submitSurvey o payload directo)
     const sub = body.submission || body;
-    const roomId = String(sub.roomId || '').trim().toUpperCase();
+    const roomId = sanitizeTextField_(sub.roomId || '', 24).toUpperCase();
     if (!roomId) {
       return jsonResponse_({ ok: false, error: 'Falta roomId en la respuesta.' });
     }
 
+    const cleanStudentName = sanitizeTextField_(sub.studentName || 'Estudiante', 45) || 'Estudiante';
+    const cleanCedula = sanitizeTextField_(sub.cedula || 'N/A', 30) || 'N/A';
+    const cleanEmail = sanitizeTextField_(sub.email || 'N/A', 100) || 'N/A';
+    const cleanArchetype = sanitizeTextField_(sub.archetype || '', 100);
+    const cleanId = sanitizeTextField_(sub.id || ('sub_' + new Date().getTime()), 64);
+    const cleanTimestamp = sanitizeTextField_(sub.timestamp || nowIso, 64);
+    const cleanP1Name = sub.priority1 ? sanitizeTextField_(sub.priority1.name || '', 120) : '';
+    const cleanP2Name = sub.priority2 ? sanitizeTextField_(sub.priority2.name || '', 120) : '';
+    const cleanP3Name = sub.priority3 ? sanitizeTextField_(sub.priority3.name || '', 120) : '';
+
     const cd = sub.cdTotals || {};
-    const mechNames = Array.isArray(sub.selectedMechanics)
-      ? sub.selectedMechanics.map(function(m) { return m.name || m; }).join(' | ')
-      : '';
+    const safeCdTotals = {
+      1: clampNumber_(cd[1], 0, 100, 0),
+      2: clampNumber_(cd[2], 0, 100, 0),
+      3: clampNumber_(cd[3], 0, 100, 0),
+      4: clampNumber_(cd[4], 0, 100, 0),
+      5: clampNumber_(cd[5], 0, 100, 0),
+      6: clampNumber_(cd[6], 0, 100, 0),
+      7: clampNumber_(cd[7], 0, 100, 0),
+      8: clampNumber_(cd[8], 0, 100, 0)
+    };
+    const safePctWhite = clampNumber_(sub.pctWhite, 0, 100, 50);
+    const safePctBlack = clampNumber_(sub.pctBlack, 0, 100, 50);
+    const safePctInt = clampNumber_(sub.pctIntrinsic, 0, 100, 50);
+    const safePctExt = clampNumber_(sub.pctExtrinsic, 0, 100, 50);
+
+    const safeMechs = Array.isArray(sub.selectedMechanics)
+      ? sub.selectedMechanics.slice(0, 6).map(function(m) {
+          if (m && typeof m === 'object') {
+            return {
+              id: Number(m.id) || 0,
+              name: sanitizeTextField_(m.name || '', 120),
+              cd: clampNumber_(m.cd, 1, 8, 1)
+            };
+          }
+          return { id: 0, name: sanitizeTextField_(m, 120), cd: 1 };
+        })
+      : [];
+    const mechNames = safeMechs.map(function(m) { return m.name; }).join(' | ');
+
+    const safePayload = {
+      id: cleanId,
+      roomId: roomId,
+      timestamp: cleanTimestamp,
+      studentName: cleanStudentName,
+      cedula: cleanCedula,
+      email: cleanEmail,
+      selectedMechanics: safeMechs,
+      priority1: sub.priority1 ? { id: Number(sub.priority1.id) || 0, name: cleanP1Name, cd: clampNumber_(sub.priority1.cd, 1, 8, 1) } : null,
+      priority2: sub.priority2 ? { id: Number(sub.priority2.id) || 0, name: cleanP2Name, cd: clampNumber_(sub.priority2.cd, 1, 8, 1) } : null,
+      priority3: sub.priority3 ? { id: Number(sub.priority3.id) || 0, name: cleanP3Name, cd: clampNumber_(sub.priority3.cd, 1, 8, 1) } : null,
+      cdTotals: safeCdTotals,
+      pctWhite: safePctWhite,
+      pctBlack: safePctBlack,
+      pctIntrinsic: safePctInt,
+      pctExtrinsic: safePctExt,
+      archetype: cleanArchetype
+    };
 
     const rowValues = [
-      String(sub.id || ('sub_' + new Date().getTime())),
-      String(sub.timestamp || nowIso),
-      roomId,
-      String(sub.studentName || 'Estudiante'),
-      String(sub.cedula || 'N/A'),
-      String(sub.email || 'N/A'),
-      sub.priority1 ? String(sub.priority1.name || '') : '',
-      sub.priority2 ? String(sub.priority2.name || '') : '',
-      sub.priority3 ? String(sub.priority3.name || '') : '',
-      mechNames,
-      Number(cd[1]) || 0,
-      Number(cd[2]) || 0,
-      Number(cd[3]) || 0,
-      Number(cd[4]) || 0,
-      Number(cd[5]) || 0,
-      Number(cd[6]) || 0,
-      Number(cd[7]) || 0,
-      Number(cd[8]) || 0,
-      Number(sub.pctWhite) || 50,
-      Number(sub.pctBlack) || 50,
-      Number(sub.pctIntrinsic) || 50,
-      Number(sub.pctExtrinsic) || 50,
-      String(sub.archetype || ''),
-      JSON.stringify(sub)
+      sanitizeSheetCell_(cleanId, 64),
+      sanitizeSheetCell_(cleanTimestamp, 64),
+      sanitizeSheetCell_(roomId, 24),
+      sanitizeSheetCell_(cleanStudentName, 45),
+      sanitizeSheetCell_(cleanCedula, 30),
+      sanitizeSheetCell_(cleanEmail, 100),
+      sanitizeSheetCell_(cleanP1Name, 120),
+      sanitizeSheetCell_(cleanP2Name, 120),
+      sanitizeSheetCell_(cleanP3Name, 120),
+      sanitizeSheetCell_(mechNames, 800),
+      safeCdTotals[1],
+      safeCdTotals[2],
+      safeCdTotals[3],
+      safeCdTotals[4],
+      safeCdTotals[5],
+      safeCdTotals[6],
+      safeCdTotals[7],
+      safeCdTotals[8],
+      safePctWhite,
+      safePctBlack,
+      safePctInt,
+      safePctExt,
+      sanitizeSheetCell_(cleanArchetype, 100),
+      JSON.stringify(safePayload)
     ];
 
     // Desduplicar si el mismo estudiante (por sessionToken o cédula o nombre exacto en la misma sala) reenvía
     const subRows = subsSheet.getDataRange().getValues();
     let existingSubRow = -1;
-    const subKey = (sub.cedula && sub.cedula !== 'N/A')
-      ? ('ced:' + String(sub.cedula).trim().toLowerCase())
-      : ('nick:' + String(sub.studentName || '').trim().toLowerCase());
+    const subKey = (cleanCedula && cleanCedula !== 'N/A')
+      ? ('ced:' + cleanCedula.toLowerCase())
+      : ('nick:' + cleanStudentName.toLowerCase());
 
     for (let k = 1; k < subRows.length; k++) {
       if (String(subRows[k][2]).trim().toUpperCase() === roomId) {
         const rowCed = String(subRows[k][4] || '').trim().toLowerCase();
         const rowNick = String(subRows[k][3] || '').trim().toLowerCase();
         const rowKey = (rowCed && rowCed !== 'n/a') ? ('ced:' + rowCed) : ('nick:' + rowNick);
-        if (String(subRows[k][0]) === String(sub.id) || (subKey && rowKey === subKey)) {
+        if (String(subRows[k][0]) === cleanId || (subKey && rowKey === subKey)) {
           existingSubRow = k + 1;
           break;
         }
@@ -4738,6 +4820,129 @@ function doPost(e) {
        puedes definir aquí tu URL de Google Apps Script terminada en /exec:
     */
     const MASTER_WEBHOOK_URL = "";
+
+    /* ==========================================================================
+       0B. UTILIDADES CENTRALIZADAS DE SEGURIDAD, SANITIZACIÓN Y VALIDACIÓN
+       ========================================================================== */
+    const MAX_STUDENT_NAME_LENGTH = 45;
+    const MAX_CEDULA_LENGTH = 30;
+    const MAX_EMAIL_LENGTH = 100;
+    const MAX_ROOM_NAME_LENGTH = 80;
+    const APPS_SCRIPT_ID_REGEX = /^[A-Za-z0-9_-]{20,160}$/;
+
+    function hasUnsafeMarkupChars(value) {
+      const str = String(value ?? '');
+      return /[<>]/.test(str) || /(?:javascript:|data:\s*text\/html|on\w+\s*=)/i.test(str);
+    }
+
+    function normalizeSafeTextField(raw, maxLen = 80) {
+      return String(raw ?? '')
+        .replace(/<[^>]*>/g, '')
+        .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+        .replace(/\s{2,}/g, ' ')
+        .trim()
+        .slice(0, maxLen);
+    }
+
+    function normalizeStudentName(raw) {
+      return normalizeSafeTextField(raw, MAX_STUDENT_NAME_LENGTH);
+    }
+
+    function clampScore(value, min = 0, max = 100) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return 0;
+      return Math.min(max, Math.max(min, Math.round(num * 10) / 10));
+    }
+
+    function sanitizeSpreadsheetFormula(val) {
+      if (typeof val === 'number') return val;
+      const str = String(val ?? '');
+      if (/^[\s]*[=+\-@\t\r]/.test(str)) {
+        return `'${str}`;
+      }
+      return str;
+    }
+
+    function isValidAppsScriptId(scriptId) {
+      return APPS_SCRIPT_ID_REGEX.test(String(scriptId || '').trim());
+    }
+
+    function sanitizeMechanicItem(rawItem) {
+      if (!rawItem) return null;
+      if (typeof rawItem === 'string') {
+        const cleanName = normalizeSafeTextField(rawItem, 120);
+        return cleanName ? { id: 0, name: cleanName, cd: 1 } : null;
+      }
+      if (typeof rawItem === 'object') {
+        const idNum = Number(rawItem.id);
+        const cdNum = Number(rawItem.cd);
+        const cleanName = normalizeSafeTextField(rawItem.name || '', 120);
+        if (!cleanName) return null;
+        return {
+          id: Number.isFinite(idNum) && idNum >= 0 ? Math.trunc(idNum) : 0,
+          name: cleanName,
+          cd: Number.isFinite(cdNum) && cdNum >= 1 && cdNum <= 8 ? Math.trunc(cdNum) : 1
+        };
+      }
+      return null;
+    }
+
+    function isValidSubmissionPayload(payload) {
+      if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+      const roomCode = normalizeSafeTextField(payload.roomId, 24);
+      const cleanName = normalizeStudentName(payload.studentName);
+      if (!roomCode || !cleanName) return false;
+      if (!Array.isArray(payload.selectedMechanics) || payload.selectedMechanics.length === 0 || payload.selectedMechanics.length > 6) {
+        return false;
+      }
+      if (!payload.cdTotals || typeof payload.cdTotals !== 'object') return false;
+      for (let i = 1; i <= 8; i++) {
+        const val = Number(payload.cdTotals[i]);
+        if (!Number.isFinite(val) || val < 0 || val > 100) return false;
+      }
+      const pctKeys = ['pctWhite', 'pctBlack', 'pctIntrinsic', 'pctExtrinsic'];
+      for (const k of pctKeys) {
+        const val = Number(payload[k]);
+        if (!Number.isFinite(val) || val < 0 || val > 100) return false;
+      }
+      return true;
+    }
+
+    function sanitizeIncomingSubmission(raw) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      const studentName = normalizeStudentName(raw.studentName);
+      const roomId = normalizeSafeTextField(raw.roomId || currentRoom.code, 24).toUpperCase();
+      if (!studentName || !roomId) return null;
+
+      const rawCd = raw.cdTotals && typeof raw.cdTotals === 'object' ? raw.cdTotals : {};
+      const hasNumericCd = [1, 2, 3, 4, 5, 6, 7, 8].some(i => Number.isFinite(Number(rawCd[i])));
+      const rawMechs = Array.isArray(raw.selectedMechanics) ? raw.selectedMechanics : [];
+      if (!hasNumericCd && rawMechs.length === 0) return null;
+
+      const cdTotals = {};
+      for (let i = 1; i <= 8; i++) {
+        cdTotals[i] = clampScore(rawCd[i], 0, 100);
+      }
+
+      return {
+        id: normalizeSafeTextField(raw.id || ('sub_' + Date.now()), 64),
+        roomId,
+        timestamp: normalizeSafeTextField(raw.timestamp || new Date().toISOString(), 64),
+        studentName,
+        cedula: normalizeSafeTextField(raw.cedula || 'N/A', MAX_CEDULA_LENGTH) || 'N/A',
+        email: normalizeSafeTextField(raw.email || 'N/A', MAX_EMAIL_LENGTH) || 'N/A',
+        selectedMechanics: rawMechs.slice(0, 6).map(sanitizeMechanicItem).filter(Boolean),
+        priority1: sanitizeMechanicItem(raw.priority1),
+        priority2: sanitizeMechanicItem(raw.priority2),
+        priority3: sanitizeMechanicItem(raw.priority3),
+        cdTotals,
+        pctWhite: clampScore(raw.pctWhite ?? 50, 0, 100),
+        pctBlack: clampScore(raw.pctBlack ?? 50, 0, 100),
+        pctIntrinsic: clampScore(raw.pctIntrinsic ?? 50, 0, 100),
+        pctExtrinsic: clampScore(raw.pctExtrinsic ?? 50, 0, 100),
+        archetype: normalizeSafeTextField(raw.archetype || '', 100)
+      };
+    }
 
     /* ==========================================================================
        1. CATÁLOGO DE 24 MECÁNICAS ADAPTADAS AL ESTUDIANTE (ORTOGRAFÍA ESPAÑOLA)
@@ -5277,17 +5482,19 @@ function doPost(e) {
 
       const hasPendingSelection = (currentRole === 'student' && Array.isArray(selectedMechanics) && selectedMechanics.length > 0 && !lastSubmittedSurvey);
 
+      const safeCode = escapeHtml(roomCode);
+      const safeName = escapeHtml(roomName);
       if (hasPendingSelection) {
         if (descEl) {
-          descEl.innerHTML = `Tienes <strong>${selectedMechanics.length} de 6 reglas seleccionadas</strong> sin enviar en la sala <strong>${roomCode}</strong>.<br><br><span style="color: var(--black-hat); font-weight: 600;">⚠️ Si sales ahora, tus selecciones se perderán.</span>`;
+          descEl.innerHTML = `Tienes <strong>${selectedMechanics.length} de 6 reglas seleccionadas</strong> sin enviar en la sala <strong>${safeCode}</strong>.<br><br><span style="color: var(--black-hat); font-weight: 600;">⚠️ Si sales ahora, tus selecciones se perderán.</span>`;
         }
       } else if (currentRole === 'teacher') {
         if (descEl) {
-          descEl.innerHTML = `Estás administrando la sala <strong>${roomCode}</strong> («${roomName}»).<br>Podrás regresar cuando quieras o volver desde el inicio.`;
+          descEl.innerHTML = `Estás administrando la sala <strong>${safeCode}</strong> («${safeName}»).<br>Podrás regresar cuando quieras o volver desde el inicio.`;
         }
       } else {
         if (descEl) {
-          descEl.innerHTML = `Estás dentro de la sala <strong>${roomCode}</strong> («${roomName}»). ¿Deseas salir a la pantalla principal para cambiar de sala?`;
+          descEl.innerHTML = `Estás dentro de la sala <strong>${safeCode}</strong> («${safeName}»). ¿Deseas salir a la pantalla principal para cambiar de sala?`;
         }
       }
 
@@ -5498,8 +5705,8 @@ function doPost(e) {
       const resolvedWebhook = roomObj.customWebhook || existing.customWebhook || '';
       const resolvedStorage = roomObj.storageType || (resolvedWebhook ? 'custom_sheet' : (existing.storageType || 'cloud'));
       const merged = {
-        code: roomObj.code.toUpperCase(),
-        name: roomObj.name || existing.name || `Sala ${roomObj.code}`,
+        code: normalizeSafeTextField(roomObj.code, 24).toUpperCase(),
+        name: normalizeSafeTextField(roomObj.name || existing.name || `Sala ${roomObj.code}`, MAX_ROOM_NAME_LENGTH),
         pinHash: roomObj.pinHash || existing.pinHash || '',
         requireCedula: roomObj.requireCedula !== undefined ? Boolean(roomObj.requireCedula) : Boolean(existing.requireCedula),
         requireEmail: roomObj.requireEmail !== undefined ? Boolean(roomObj.requireEmail) : Boolean(existing.requireEmail),
@@ -5908,7 +6115,7 @@ function doPost(e) {
         if (decoded && decoded.h) {
           loadedRoom = {
             code: roomCode,
-            name: String(decoded.n || (loadedRoom && loadedRoom.name) || `Sala ${roomCode}`),
+            name: normalizeSafeTextField(decoded.n || (loadedRoom && loadedRoom.name) || `Sala ${roomCode}`, MAX_ROOM_NAME_LENGTH) || `Sala ${roomCode}`,
             pinHash: String(decoded.h),
             requireCedula: Boolean(decoded.c),
             requireEmail: Boolean(decoded.e),
@@ -5919,19 +6126,19 @@ function doPost(e) {
         }
       }
 
-      // 3. Hidratar webhook personalizado si viene en &wh= o &whu=
-      const whId = urlParams.get('wh');
-      const whFull = urlParams.get('whu');
-      if (whId) {
+      // 3. Hidratar webhook personalizado validado si viene en &wh= o &whu=
+      const whId = (urlParams.get('wh') || '').trim();
+      const whFull = (urlParams.get('whu') || '').trim();
+      if (whId && isValidAppsScriptId(whId)) {
         if (!loadedRoom) loadedRoom = { code: roomCode, name: `Sala ${roomCode}`, pinHash: '', requireCedula: false, requireEmail: false, createdAt: new Date().toISOString() };
         loadedRoom.storageType = 'custom_sheet';
         loadedRoom.customWebhook = `https://script.google.com/macros/s/${whId}/exec`;
       } else if (whFull) {
         const decodedUrl = decodeBase64Url(whFull);
-        if (decodedUrl && typeof decodedUrl === 'string') {
+        if (decodedUrl && typeof decodedUrl === 'string' && isValidAppsScriptWebhookUrl(decodedUrl)) {
           if (!loadedRoom) loadedRoom = { code: roomCode, name: `Sala ${roomCode}`, pinHash: '', requireCedula: false, requireEmail: false, createdAt: new Date().toISOString() };
           loadedRoom.storageType = 'custom_sheet';
-          loadedRoom.customWebhook = decodedUrl;
+          loadedRoom.customWebhook = decodedUrl.trim();
         }
       }
 
@@ -5954,11 +6161,14 @@ function doPost(e) {
         };
       }
 
-      // 5. Cargar respuestas locales de esta sala
+      // 5. Cargar y sanitizar respuestas locales de esta sala
       const storedSubs = localStorage.getItem(getSubmissionsStorageKey(roomCode)) || localStorage.getItem(`octalysis_subs_${roomCode}`);
       if (storedSubs) {
         try {
-          roomSubmissions = JSON.parse(storedSubs);
+          const parsedSubs = JSON.parse(storedSubs);
+          roomSubmissions = Array.isArray(parsedSubs)
+            ? parsedSubs.map(sanitizeIncomingSubmission).filter(Boolean)
+            : [];
         } catch (e) {
           roomSubmissions = [];
         }
@@ -6070,7 +6280,7 @@ function doPost(e) {
 
     async function handleCreateRoomSubmit(e) {
       e.preventDefault();
-      const name = document.getElementById('newRoomName').value.trim();
+      const rawName = document.getElementById('newRoomName').value;
       const pin = document.getElementById('newRoomPin').value.trim();
       const confirmPin = document.getElementById('confirmRoomPin').value.trim();
       const reqCed = document.getElementById('checkRequireCedula').checked;
@@ -6081,6 +6291,20 @@ function doPost(e) {
       const submitBtn = document.getElementById('btnCreateRoomSubmit');
 
       clearCreateRoomNameError();
+
+      if (hasUnsafeMarkupChars(rawName)) {
+        nameErrEl.textContent = '⚠️ El nombre de la sala no puede contener caracteres HTML o código (<, >).';
+        nameErrEl.style.display = 'block';
+        document.getElementById('newRoomName').focus();
+        return;
+      }
+      const name = normalizeSafeTextField(rawName, MAX_ROOM_NAME_LENGTH);
+      if (!name) {
+        nameErrEl.textContent = '⚠️ Escribe un nombre válido para la sala.';
+        nameErrEl.style.display = 'block';
+        document.getElementById('newRoomName').focus();
+        return;
+      }
 
       if (pin.length < 4 || pin.length > 6) {
         alert('El PIN debe tener entre 4 y 6 caracteres.');
@@ -6219,7 +6443,18 @@ function doPost(e) {
 
     function handleSaveRoomSettings(e) {
       e.preventDefault();
-      const newName = document.getElementById('editRoomName').value.trim();
+      const rawNewName = document.getElementById('editRoomName').value;
+      if (hasUnsafeMarkupChars(rawNewName)) {
+        alert('El nombre de la sala no puede contener caracteres HTML ni código (<, >).');
+        document.getElementById('editRoomName').focus();
+        return;
+      }
+      const newName = normalizeSafeTextField(rawNewName, MAX_ROOM_NAME_LENGTH);
+      if (!newName) {
+        alert('Ingresa un nombre válido para la asignatura o grupo.');
+        document.getElementById('editRoomName').focus();
+        return;
+      }
       const reqCed = document.getElementById('editRequireCedula').checked;
       const reqMail = document.getElementById('editRequireEmail').checked;
       const newPin = document.getElementById('editNewPin').value.trim();
@@ -6601,10 +6836,25 @@ function doPost(e) {
 
     function saveStudentOnboarding(e) {
       e.preventDefault();
-      const nick = document.getElementById('inputStudentNick').value.trim();
-      const cedula = document.getElementById('inputStudentCedula').value.trim();
-      const email = document.getElementById('inputStudentEmail').value.trim();
+      const rawNick = document.getElementById('inputStudentNick').value;
+      const rawCedula = document.getElementById('inputStudentCedula').value;
+      const rawEmail = document.getElementById('inputStudentEmail').value;
 
+      if (hasUnsafeMarkupChars(rawNick) || hasUnsafeMarkupChars(rawCedula) || hasUnsafeMarkupChars(rawEmail)) {
+        alert('Por seguridad, no se permiten etiquetas HTML ni caracteres de código (<, >) en los datos del estudiante.');
+        document.getElementById('inputStudentNick').focus();
+        return;
+      }
+
+      const nick = normalizeStudentName(rawNick);
+      const cedula = normalizeSafeTextField(rawCedula, MAX_CEDULA_LENGTH);
+      const email = normalizeSafeTextField(rawEmail, MAX_EMAIL_LENGTH);
+
+      if (!nick) {
+        alert('Por favor ingresa un nombre o apodo válido (máximo 45 caracteres).');
+        document.getElementById('inputStudentNick').focus();
+        return;
+      }
       if (currentRoom.requireCedula && !cedula) {
         alert('Por favor ingresa tu número de cédula o documento requerido para esta asignatura.');
         return;
@@ -6862,9 +7112,9 @@ function doPost(e) {
         id: sessionSubId,
         roomId: currentRoom.code,
         timestamp: new Date().toISOString(),
-        studentName: currentStudent.nick || 'Estudiante anónimo',
-        cedula: currentStudent.cedula || 'N/A',
-        email: currentStudent.email || 'N/A',
+        studentName: normalizeStudentName(currentStudent.nick) || 'Estudiante anónimo',
+        cedula: normalizeSafeTextField(currentStudent.cedula || 'N/A', MAX_CEDULA_LENGTH) || 'N/A',
+        email: normalizeSafeTextField(currentStudent.email || 'N/A', MAX_EMAIL_LENGTH) || 'N/A',
         selectedMechanics: selectedMechanics.map(m => ({ id: m.id, name: m.name, cd: m.cd })),
         priority1: priorityP1 ? { id: priorityP1.id, name: priorityP1.name, cd: priorityP1.cd } : null,
         priority2: priorityP2 ? { id: priorityP2.id, name: priorityP2.name, cd: priorityP2.cd } : null,
@@ -8171,8 +8421,8 @@ function doPost(e) {
 
       const summaryData = [
         ["Reporte ejecutivo de sondeo Octalysis"],
-        ["Asignatura o grupo:", currentRoom.name],
-        ["Código de sala:", currentRoom.code],
+        ["Asignatura o grupo:", sanitizeSpreadsheetFormula(currentRoom.name)],
+        ["Código de sala:", sanitizeSpreadsheetFormula(currentRoom.code)],
         ["Fecha de generación:", new Date().toLocaleString()],
         ["Total de estudiantes participantes:", metrics.total],
         [],
@@ -8219,20 +8469,20 @@ function doPost(e) {
 
       const detailData = [detailHeaders];
       roomSubmissions.forEach(s => {
-        const mechs = (s.selectedMechanics || []).map(m => m.name);
+        const mechs = (s.selectedMechanics || []).map(m => sanitizeSpreadsheetFormula(m.name));
         detailData.push([
-          s.id,
-          s.timestamp,
-          s.studentName,
-          s.cedula || 'N/A',
-          s.email || 'N/A',
-          s.priority1 ? s.priority1.name : '',
-          s.priority2 ? s.priority2.name : '',
-          s.priority3 ? s.priority3.name : '',
+          sanitizeSpreadsheetFormula(s.id),
+          sanitizeSpreadsheetFormula(s.timestamp),
+          sanitizeSpreadsheetFormula(s.studentName),
+          sanitizeSpreadsheetFormula(s.cedula || 'N/A'),
+          sanitizeSpreadsheetFormula(s.email || 'N/A'),
+          sanitizeSpreadsheetFormula(s.priority1 ? s.priority1.name : ''),
+          sanitizeSpreadsheetFormula(s.priority2 ? s.priority2.name : ''),
+          sanitizeSpreadsheetFormula(s.priority3 ? s.priority3.name : ''),
           mechs[0] || '', mechs[1] || '', mechs[2] || '', mechs[3] || '', mechs[4] || '', mechs[5] || '',
           s.cdTotals[1], s.cdTotals[2], s.cdTotals[3], s.cdTotals[4], s.cdTotals[5], s.cdTotals[6], s.cdTotals[7], s.cdTotals[8],
           s.pctWhite, s.pctBlack, s.pctIntrinsic, s.pctExtrinsic,
-          s.archetype || ''
+          sanitizeSpreadsheetFormula(s.archetype || '')
         ]);
       });
 
@@ -8367,7 +8617,7 @@ function doPost(e) {
         "pct_sombrero_blanco", "pct_sombrero_negro", "pct_intrinseca", "pct_extrinseca", "estrategia"
       ];
 
-      const csvEscape = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+      const csvEscape = (val) => `"${String(sanitizeSpreadsheetFormula(val ?? '')).replace(/"/g, '""')}"`;
       const rows = [headers.join(';')];
 
       roomSubmissions.forEach(s => {
@@ -8458,7 +8708,8 @@ function doPost(e) {
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     /* ==========================================================================
@@ -8513,6 +8764,10 @@ function doPost(e) {
     function syncSubmissionToCloud(submission) {
       const webhookUrl = getActiveWebhookUrl();
       if (!webhookUrl) return;
+      if (!isValidSubmissionPayload(submission)) {
+        console.warn('Envío bloqueado por validación de estructura.');
+        return;
+      }
       postToAppsScript(webhookUrl, {
         action: 'submitSurvey',
         submission: submission
@@ -8543,8 +8798,8 @@ function doPost(e) {
           if (!data || !data.ok) return;
 
           if (data.room && data.room.code === currentRoom.code) {
-            currentRoom.name = data.room.name || currentRoom.name;
-            if (data.room.pinHash) currentRoom.pinHash = data.room.pinHash;
+            currentRoom.name = normalizeSafeTextField(data.room.name || currentRoom.name, MAX_ROOM_NAME_LENGTH) || currentRoom.name;
+            if (data.room.pinHash) currentRoom.pinHash = String(data.room.pinHash).slice(0, 64);
             currentRoom.requireCedula = Boolean(data.room.requireCedula);
             currentRoom.requireEmail = Boolean(data.room.requireEmail);
             saveRoomConfigToLocal();
@@ -8552,7 +8807,8 @@ function doPost(e) {
           }
 
           if (Array.isArray(data.submissions)) {
-            const cloudById = new Map(data.submissions.map(s => [s.id, s]));
+            const validCloudSubs = data.submissions.map(sanitizeIncomingSubmission).filter(Boolean);
+            const cloudById = new Map(validCloudSubs.map(s => [s.id, s]));
             // Preservar respuestas locales recientes de esta misma sala que aún estén en tránsito hacia la nube
             roomSubmissions.forEach(localSub => {
               if (localSub && localSub.roomId === currentRoom.code && !cloudById.has(localSub.id)) {
