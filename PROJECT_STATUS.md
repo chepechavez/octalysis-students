@@ -1,7 +1,7 @@
 # Estado del proyecto: Octalysis Students
 
 **Última actualización:** 7 de diciembre de 2026  
-**Versión actual:** `2.4.2`  
+**Versión actual:** `2.4.3`  
 **Repositorio:** `https://github.com/chepechavez/octalysis-students` (rama `main`)  
 **Referencia base:** `https://github.com/chepechavez/octalysis-game`  
 **Propósito de este documento:** servir como bitácora viva de estado arquitectónico, cambios realizados y pasos opcionales pendientes para continuar el desarrollo sin fricciones desde cualquiera de los equipos de trabajo del autor.
@@ -67,7 +67,7 @@ La plataforma **Octalysis Students (`v2.4.2`)** se encuentra **100 % funcional, 
 
 | Archivo | Estado | Descripción |
 | :--- | :--- | :--- |
-| [`index.html`](index.html) | ✅ Completo y verificado | Aplicación SPA completa (`v2.4.2`) con prueba demo en 1 clic, privacidad mínima, validaciones de seguridad y sincronización descentralizada |
+| [`index.html`](index.html) | ✅ Completo y verificado | Aplicación SPA completa (`v2.4.3`) con prueba demo en 1 clic, privacidad mínima, validaciones de seguridad y sincronización descentralizada |
 | [`google-apps-script/Code.gs`](google-apps-script/Code.gs) | ✅ Actualizado (`v2.4.1`) | Backend multi-sala para Google Sheets (`Salas` y `Respuestas`) con sanitización de campos y neutralización de fórmulas |
 | [`README.md`](README.md) | ✅ Actualizado | Documentación de uso pedagógico, despliegue en GitHub Pages y Apps Script |
 | [`PROJECT_STATUS.md`](PROJECT_STATUS.md) | ✅ Actualizado | Bitácora técnica viva para continuidad entre equipos |
@@ -98,6 +98,11 @@ git push origin main
 ---
 
 ## 6. Historial de cambios
+
+- **2026-12-07 (`v2.4.3`):**
+  - **Corrección de desbordamiento en la vista previa de `Code.gs` (`#modalCustomSheetGuide`):**
+    - Se añadieron `min-width: 0; max-width: 100%;` en `.guide-step-card` y `.guide-step-body` (y `width: 100%;` en móvil `≤ 768px`) y `overflow-x: hidden;` en `.modal-box` para evitar que el contenedor flexible se ensanche por líneas largas de código.
+    - Se ajustaron `.code-preview-details` (`width: 100%; max-width: 100%; min-width: 0; overflow: hidden;`) y `.code-preview-box` (`width: 100%; max-width: 100%; overflow: auto;`), conteniendo el desplazamiento horizontal y vertical dentro del recuadro de código.
 
 - **2026-12-07 (`v2.4.2`):**
   - **Simplificación de privacidad para publicación abierta en LinkedIn:**
